@@ -20,7 +20,7 @@ This will keep your clock settings including your username and selected clock na
 
 ## Releases
 ### Release 4.0.0
-Release date: not yet released
+Release date: 2026-12-05
 
 Features:
 - **Instant updates**: the clock no longer asks the server for the time every two seconds. The server sends each change as it happens (Server Sent Events), so all clocks change minute at the same moment, and starting, stopping and messages show at once.
