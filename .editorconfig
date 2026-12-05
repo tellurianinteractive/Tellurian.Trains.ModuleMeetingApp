@@ -1,6 +1,12 @@
+root = true
+
+[*]
+end_of_line = lf
+
 [*.cs]
 
-# CS1591: Missing XML comment for publicly visible type or member
+# CS1591: Missing XML comment. The owner works only through Claude Code, not an IDE, so nobody reads the generated
+# XML documentation file; doc comments are written only where they explain behaviour (tellurian-review section 5).
 dotnet_diagnostic.CS1591.severity = none
 csharp_indent_labels = one_less_than_current
 csharp_space_around_binary_operators = before_and_after
@@ -23,7 +29,6 @@ csharp_style_expression_bodied_local_functions = when_on_single_line:silent
 dotnet_style_operator_placement_when_wrapping = beginning_of_line
 tab_width = 4
 indent_size = 4
-end_of_line = lf
 [*.{cs,vb}]
 #### Naming styles ####
 
@@ -71,3 +76,15 @@ dotnet_naming_style.pascal_case.required_prefix =
 dotnet_naming_style.pascal_case.required_suffix = 
 dotnet_naming_style.pascal_case.word_separator = 
 dotnet_naming_style.pascal_case.capitalization = pascal_case
+
+[*.cs]
+# Nullable reference types are enabled, so the compiler already checks that non-nullable parameters get no null.
+dotnet_diagnostic.CA1062.severity = none
+# Relative request paths are resolved against HttpClient.BaseAddress; the string overloads do the same as the Uri ones.
+dotnet_diagnostic.CA2234.severity = none
+
+[src/{Client,Server,Clock.Tests}/**.cs]
+# Application and test code never uses ConfigureAwait: ASP.NET Core, Blazor and MSTest have no synchronization context.
+dotnet_diagnostic.CA2007.severity = none
+# Blazor components, ASP.NET Core controllers and MSTest test classes must be public, and so must the types they expose.
+dotnet_diagnostic.CA1515.severity = none

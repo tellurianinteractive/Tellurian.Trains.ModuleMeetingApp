@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFramework>$(AppTargetFramework)</TargetFramework>
+    <NeutralLanguage>en</NeutralLanguage>
     <RootNamespace>Tellurian.Trains.MeetingApp.Client</RootNamespace>
     <AssemblyName>Tellurian.Trains.MeetingApp.Client</AssemblyName>
     <BlazorWebAssemblyLoadAllGlobalizationData>true</BlazorWebAssemblyLoadAllGlobalizationData>

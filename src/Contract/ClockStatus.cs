@@ -87,7 +87,7 @@ public class ClockStatus
     /// <summary>
     /// True if clock is stopped at a preset fast time.
     /// </summary>
-    public bool IsBreak { get; set; } = false;
+    public bool IsBreak { get; set; }
     /// <summary>
     /// Name of user or station that have stopped the game time.
     /// </summary>

@@ -10,7 +10,7 @@ public class ClockServerTests
     [TestMethod]
     public void AddsNewUser()
     {
-        var target = new ClockServer(Options, new TestTimeProvider(), new NullLogger<ClockServer>());
+        using var target = new ClockServer(Options, new TestTimeProvider(), new NullLogger<ClockServer>());
         target.UpdateUser(IPAddress.Parse("192.168.1.2"), "Stefan", "1.2.3");
         var user = target.ClockUsers.Single(cu => cu.UserName == "Stefan");
         Assert.AreEqual("Stefan", user.UserName);
@@ -23,7 +23,7 @@ public class ClockServerTests
     [TestMethod]
     public async Task UpdatesUser()
     {
-        var target = new ClockServer(Options, new TestTimeProvider(), new NullLogger<ClockServer>());
+        using var target = new ClockServer(Options, new TestTimeProvider(), new NullLogger<ClockServer>());
         target.UpdateUser(IPAddress.Parse("192.168.1.2"), "Stefan", "1.2.3");
         await Task.Delay(1, TestContext.CancellationToken);
         target.UpdateUser(IPAddress.Parse("192.168.1.2"), "Stefan", "1.2.3");
@@ -37,7 +37,7 @@ public class ClockServerTests
     [DataRow("")]
     public void RequestWithoutClientVersionKeepsKnownClientVersion(string? clientVersion)
     {
-        var target = new ClockServer(Options, new TestTimeProvider(), new NullLogger<ClockServer>());
+        using var target = new ClockServer(Options, new TestTimeProvider(), new NullLogger<ClockServer>());
         target.UpdateUser(IPAddress.Parse("192.168.1.2"), "Stefan", "1.2.3");
 
         target.UpdateUser(IPAddress.Parse("192.168.1.2"), "Stefan", clientVersion);
@@ -48,7 +48,7 @@ public class ClockServerTests
     [TestMethod]
     public void RequestWithClientVersionUpdatesClientVersion()
     {
-        var target = new ClockServer(Options, new TestTimeProvider(), new NullLogger<ClockServer>());
+        using var target = new ClockServer(Options, new TestTimeProvider(), new NullLogger<ClockServer>());
         target.UpdateUser(IPAddress.Parse("192.168.1.2"), "Stefan", "1.2.3");
 
         target.UpdateUser(IPAddress.Parse("192.168.1.2"), "Stefan", "1.2.4");
@@ -59,7 +59,7 @@ public class ClockServerTests
     [TestMethod]
     public async Task UpdatesUnknownUser()
     {
-        var target = new ClockServer(Options, new TestTimeProvider(), new NullLogger<ClockServer>());
+        using var target = new ClockServer(Options, new TestTimeProvider(), new NullLogger<ClockServer>());
         target.UpdateUser(IPAddress.Parse("192.168.1.2"), ClockSettings.UnknownUserName, "1.2.3");
         await Task.Delay(1, TestContext.CancellationToken);
         target.UpdateUser(IPAddress.Parse("192.168.1.2"), "Stefan", "1.2.3");
@@ -77,7 +77,7 @@ public class ClockServerTests
             Duration = TimeSpan.FromHours(10),
             Speed = 6
         }); ;
-        var target = new ClockServer(options, new TestTimeProvider { TestTime = DateTimeOffset.Parse("2022-12-01 13:00:00") }, new NullLogger<ClockServer>());
+        using var target = new ClockServer(options, new TestTimeProvider { TestTime = DateTimeOffset.Parse("2022-12-01 13:00:00", CultureInfo.InvariantCulture) }, new NullLogger<ClockServer>());
         Assert.AreEqual(new TimeSpan(4, 15, 40, 0), target.RealEndAndDayTimeWithPause);     
     }
 
@@ -90,7 +90,7 @@ public class ClockServerTests
             Duration = TimeSpan.FromHours(10),
             Speed = 6
         }); ;
-        var target = new ClockServer(options, new TestTimeProvider { TestTime = DateTimeOffset.Parse("2022-12-01 13:00:00") }, new NullLogger<ClockServer>());
+        using var target = new ClockServer(options, new TestTimeProvider { TestTime = DateTimeOffset.Parse("2022-12-01 13:00:00", CultureInfo.InvariantCulture) }, new NullLogger<ClockServer>());
         var settings = target.Settings.AsApiContract();
         settings.PauseTime = "13:30";
         settings.ExpectedResumeTime = "13:45";
@@ -108,7 +108,7 @@ public class ClockServerTests
             Duration = TimeSpan.FromHours(10),
             Speed = 6
         }); ;
-        var target = new ClockServer(options, new TestTimeProvider { TestTime = DateTimeOffset.Parse("2022-12-01 13:00:00") }, new NullLogger<ClockServer>());
+        using var target = new ClockServer(options, new TestTimeProvider { TestTime = DateTimeOffset.Parse("2022-12-01 13:00:00", CultureInfo.InvariantCulture) }, new NullLogger<ClockServer>());
         var settings = target.Settings.AsApiContract();
         settings.PauseTime = "16:00";
         settings.ExpectedResumeTime = "16:15";
@@ -117,11 +117,5 @@ public class ClockServerTests
         Assert.AreEqual( new TimeSpan(4, 15, 40, 0), target.RealEndAndDayTimeWithPause);
     }
 
-    public TestContext TestContext { get; set; }
-}
-
-public class TestTimeProvider : ITimeProvider
-{
-    public DateTimeOffset TestTime { get; set; }
-    public DateTimeOffset UtcNow => TestTime;
+    public TestContext TestContext { get; set; } = null!;
 }

@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics;
-using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Timers;
@@ -9,14 +8,14 @@ using Timer = System.Timers.Timer;
 
 namespace Tellurian.Trains.MeetingApp.Clocks.Implementations;
 
-public sealed class ClockServer : IDisposable, IClock
+public sealed partial class ClockServer : IDisposable, IClock
 {
     private readonly ClockServerOptions Options;
     internal readonly ITimeProvider TimeProvider;
     private readonly ILogger<ClockServer> Logger;
     private readonly Timer ClockTimer;
     private readonly List<User> Clients = [];
-    public event EventHandler<string>? OnUpdate;
+    public event EventHandler? OnUpdate;
 
     public static Version? ServerVersion => Assembly.GetAssembly(typeof(ClockServer))?.GetName().Version;
 
@@ -32,7 +31,7 @@ public sealed class ClockServer : IDisposable, IClock
         Elapsed = TimeSpan.Zero;
         ClockTimer = new Timer(1000);
         ClockTimer.Elapsed += Tick;
-        Logger.LogInformation("Clock '{clockname}' created.", Name);
+        LogCreated(Name);
     }
     public string Name { get; internal set; }
     public TimeSpan UtcOffset => TimeZoneInfo.FindSystemTimeZoneById(Options.TimeZoneId).GetUtcOffset(DateTime.Today);
@@ -100,7 +99,6 @@ public sealed class ClockServer : IDisposable, IClock
 
     public override string ToString() => Name;
 
-    #region Clock control
     public ClockServer StartServer(Settings settings)
     {
         UpdateSettings(settings);
@@ -112,29 +110,29 @@ public sealed class ClockServer : IDisposable, IClock
         ClockTimer.Stop();
     }
 
-    public bool TryStartTick(string? user, string? password)
+    public bool TryStartTick(string? userName, string? password)
     {
         if (IsRunning) return true;
-        if (IsStoppingUser(user, password) || IsAdministrator(password))
+        if (IsStoppingUser(userName, password) || IsAdministrator(password))
         {
             if (IsAdministrator(password)) ResetPause();
             ResetStopping();
             IsBreak = false;
             ClockTimer.Start();
             IsRunning = true;
-            Logger.LogInformation("Clock '{ClockName}' was started by {username}.", Name, user);
+            LogStarted(Name, userName);
             NotifyUpdate();
             return true;
         }
         return false;
     }
 
-    public bool TryStopTick(string? user, string? password, StopReason reason)
+    public bool TryStopTick(string? userName, string? password, StopReason reason)
     {
-        if (IsRunning && IsUser(password) && !string.IsNullOrWhiteSpace(user))
+        if (IsRunning && IsUser(password) && !string.IsNullOrWhiteSpace(userName))
         {
-            StopTick(reason, user);
-            Logger.LogInformation("Clock '{ClockName}' was stopped by {username}.", Name, user);
+            StopTick(reason, userName);
+            LogStopped(Name, userName);
             return true;
         }
         return false;
@@ -156,9 +154,8 @@ public sealed class ClockServer : IDisposable, IClock
         NotifyUpdate();
     }
 
-    private void NotifyUpdate() => OnUpdate?.Invoke(this, Name);
+    private void NotifyUpdate() => OnUpdate?.Invoke(this, EventArgs.Empty);
 
-    #endregion Clock control
 
     private void Tick(object? me, ElapsedEventArgs args) => Tick();
 
@@ -180,7 +177,7 @@ public sealed class ClockServer : IDisposable, IClock
         if (IsCompleted)
         {
             StopTick();
-            Logger.LogInformation("Clock '{ClockName}' session was completed.", Name);
+            LogCompleted(Name);
         }
     }
 
@@ -189,7 +186,7 @@ public sealed class ClockServer : IDisposable, IClock
         var previousElapsed = Elapsed;
         Elapsed = Elapsed.Add(TimeSpan.FromSeconds(Speed));
         if (Elapsed.Minutes != previousElapsed.Minutes)
-            if (OnUpdate is not null) OnUpdate(this, Name);
+            NotifyUpdate();
     }
     public bool UpdateSettings(IPAddress? ipAddress, string? userName, string? password, Settings settings)
     {
@@ -198,8 +195,8 @@ public sealed class ClockServer : IDisposable, IClock
         var updated = UpdateSettings(settings);
         if (updated)
         {
-            if (OnUpdate is not null) OnUpdate(this, Name);
-            Logger.LogInformation("Clock '{ClockName}' settings was updated by {Username}.", Name, userName);
+            NotifyUpdate();
+            LogSettingsUpdated(Name, userName);
         }
         return updated;
     }
@@ -265,7 +262,7 @@ public sealed class ClockServer : IDisposable, IClock
         ResetPause();
         ResetStopping();
         ResetBreak();
-        Logger.LogInformation("Clock {ClockName} was resetted", Name);
+        LogReset(Name);
     }
 
     public bool UpdateUser(IPAddress? ipAddress, string? userName, string? clientVersion = "")
@@ -287,7 +284,7 @@ public sealed class ClockServer : IDisposable, IClock
             if (existing.Length == 0)
             {
                 Clients.Add(new User(ipAddress, userName, clientVersion));
-                Logger.LogInformation("Clock '{ClockName}' has new user '{Username}' from IP-address '{ClientIPadress}'", Name, userName, ipAddress);
+                LogNewUser(Name, userName, ipAddress);
                 return true;
             }
             if (existing.Length >= 1) existing[0].Update(userName, clientVersion);
@@ -328,15 +325,8 @@ public sealed class ClockServer : IDisposable, IClock
         BreakTime = null;
     }
 
-    public static IPAddress GetLocalIPAddress()
-    {
-        var host = Dns.GetHostEntry(Dns.GetHostName());
-        var ip = host.AddressList.Where(a => a.AddressFamily == AddressFamily.InterNetwork && a.ToString().StartsWith("192.", StringComparison.OrdinalIgnoreCase));
-        return ip.Any() ? ip.First() : IPAddress.Loopback;
-    }
 
 
-    #region IDisposable Support
     private bool disposedValue; // To detect redundant calls
 
     private void Dispose(bool disposing)
@@ -356,5 +346,25 @@ public sealed class ClockServer : IDisposable, IClock
         // Do not change this code. Put cleanup code in Dispose(bool disposing) above.
         Dispose(true);
     }
-    #endregion
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Clock '{ClockName}' created.")]
+    private partial void LogCreated(string clockName);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Clock '{ClockName}' was started by {UserName}.")]
+    private partial void LogStarted(string clockName, string? userName);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Clock '{ClockName}' was stopped by {UserName}.")]
+    private partial void LogStopped(string clockName, string? userName);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Clock '{ClockName}' session was completed.")]
+    private partial void LogCompleted(string clockName);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Clock '{ClockName}' settings were updated by {UserName}.")]
+    private partial void LogSettingsUpdated(string clockName, string? userName);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Clock '{ClockName}' was reset.")]
+    private partial void LogReset(string clockName);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Clock '{ClockName}' has new user '{UserName}' from IP address {IPAddress}.")]
+    private partial void LogNewUser(string clockName, string userName, IPAddress ipAddress);
 }

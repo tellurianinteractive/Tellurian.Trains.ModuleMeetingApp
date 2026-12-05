@@ -10,7 +10,9 @@ internal sealed class EventStreamHandler : HttpMessageHandler
     public HttpStatusCode StatusCode { get; init; } = HttpStatusCode.OK;
     public HttpRequestMessage? LastRequest { get; private set; }
 
-    public HttpClient CreateClient() => new(this) { BaseAddress = new Uri("https://fastclock.test/") };
+    private HttpClient? _client;
+
+    public HttpClient Client => _client ??= new(this, disposeHandler: false) { BaseAddress = new Uri("https://fastclock.test/") };
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
@@ -22,5 +24,15 @@ internal sealed class EventStreamHandler : HttpMessageHandler
             response.Content.Headers.ContentType = new("text/event-stream");
         }
         return Task.FromResult(response);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _client?.Dispose();
+            Stream.Dispose();
+        }
+        base.Dispose(disposing);
     }
 }

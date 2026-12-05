@@ -12,16 +12,9 @@ public static class StringExtensions
     public static bool IsSameAs(this string? me, string? other) =>
         me is not null && me.Equals(other, StringComparison.OrdinalIgnoreCase);
 
-    public static string Random(this string characters, int length)
-    {
-        var random = new Random();
-        if (characters.Length == 0) return string.Empty;
-        var text = new StringBuilder(length);
-        for (var i = 0; i < length; i++)
-        {
-            var c = characters[random.Next(0, characters.Length - 1)];
-            text.Append(c);
-        }
-        return text.ToString();
-    }
+    /// <summary>
+    /// A random text of the given characters, from a cryptographically secure source because it is used for passwords.
+    /// </summary>
+    public static string Random(this string characters, int length) =>
+        characters.Length == 0 ? string.Empty : System.Security.Cryptography.RandomNumberGenerator.GetString(characters, length);
 }

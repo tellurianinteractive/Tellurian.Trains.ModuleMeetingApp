@@ -12,7 +12,7 @@ public class ClockEventsClientTests
     [TestMethod]
     public async Task ReadsEventsInOrderAndSkipsUnknownEventsAndComments()
     {
-        var handler = new EventStreamHandler();
+        using var handler = new EventStreamHandler();
         handler.Stream.Write("retry: 5000\n\nevent: conn");
         handler.Stream.Write("ected\ndata: {\"clockName\":\"Demo\",\"serverVersion\":\"3.10.0\",\"hostAddress\":\"192.168.1.10\",\"heartbeatSeconds\":20}\n\n");
         handler.Stream.Write(": keep-alive\n\n");
@@ -21,7 +21,7 @@ public class ClockEventsClientTests
         handler.Stream.Write("event: time\ndata: {\"kind\":\"Game\",\"time\":{\"session\":1,\"weekday\":\"Monday\",\"time\":\"09:41\"}}\n\n");
         handler.Stream.Complete();
 
-        var events = await ReadAllAsync(new ClockEventsClient(handler.CreateClient()), cancellationToken: TestContext.CancellationToken);
+        var events = await ReadAllAsync(new ClockEventsClient(handler.Client), cancellationToken: TestContext.CancellationToken);
 
         Assert.HasCount(3, events);
         Assert.AreEqual(new ClockConnectedEvent("Demo", "3.10.0", "192.168.1.10", 20), events[0]);
@@ -32,10 +32,10 @@ public class ClockEventsClientTests
     [TestMethod]
     public async Task RequestsEventStreamWithEscapedQuery()
     {
-        var handler = new EventStreamHandler();
+        using var handler = new EventStreamHandler();
         handler.Stream.Complete();
 
-        await ReadAllAsync(new ClockEventsClient(handler.CreateClient()), "Demo Clock", "Station Munkeröd", "3.10.0", TestContext.CancellationToken);
+        await ReadAllAsync(new ClockEventsClient(handler.Client), "Demo Clock", "Station Munkeröd", "3.10.0", TestContext.CancellationToken);
 
         Assert.IsNotNull(handler.LastRequest?.RequestUri);
         Assert.AreEqual("/api/clocks/Demo%20Clock/events?user=Station%20Munker%C3%B6d&clientVersion=3.10.0", handler.LastRequest.RequestUri.PathAndQuery);
@@ -45,9 +45,9 @@ public class ClockEventsClientTests
     [TestMethod]
     public async Task UnknownClockThrowsHttpRequestExceptionWithNotFound()
     {
-        var handler = new EventStreamHandler { StatusCode = HttpStatusCode.NotFound };
+        using var handler = new EventStreamHandler { StatusCode = HttpStatusCode.NotFound };
 
-        var exception = await Assert.ThrowsExactlyAsync<HttpRequestException>(() => ReadAllAsync(new ClockEventsClient(handler.CreateClient()), cancellationToken: TestContext.CancellationToken));
+        var exception = await Assert.ThrowsExactlyAsync<HttpRequestException>(() => ReadAllAsync(new ClockEventsClient(handler.Client), cancellationToken: TestContext.CancellationToken));
 
         Assert.AreEqual(HttpStatusCode.NotFound, exception.StatusCode);
     }
@@ -55,17 +55,17 @@ public class ClockEventsClientTests
     [TestMethod]
     public async Task NoEventWithinConnectTimeoutThrowsTimeoutException()
     {
-        var handler = new EventStreamHandler();
+        using var handler = new EventStreamHandler();
 
-        await Assert.ThrowsExactlyAsync<TimeoutException>(() => ReadAllAsync(new ClockEventsClient(handler.CreateClient(), ShortConnectTimeout), cancellationToken: TestContext.CancellationToken));
+        await Assert.ThrowsExactlyAsync<TimeoutException>(() => ReadAllAsync(new ClockEventsClient(handler.Client, ShortConnectTimeout), cancellationToken: TestContext.CancellationToken));
     }
 
     [TestMethod]
     public async Task ConnectedEventExtendsTimeoutToTwoHeartbeats()
     {
-        var handler = new EventStreamHandler();
+        using var handler = new EventStreamHandler();
         handler.Stream.Write(Connected);
-        var target = new ClockEventsClient(handler.CreateClient(), ShortConnectTimeout);
+        var target = new ClockEventsClient(handler.Client, ShortConnectTimeout);
 
         var reading = ReadAllAsync(target, cancellationToken: TestContext.CancellationToken);
         await Task.Delay(ShortConnectTimeout * 4, TestContext.CancellationToken);
@@ -80,20 +80,20 @@ public class ClockEventsClientTests
     [TestMethod]
     public async Task MissedHeartbeatsThrowTimeoutException()
     {
-        var handler = new EventStreamHandler();
+        using var handler = new EventStreamHandler();
         handler.Stream.Write(Connected);
 
-        await Assert.ThrowsExactlyAsync<TimeoutException>(() => ReadAllAsync(new ClockEventsClient(handler.CreateClient(), ShortConnectTimeout), cancellationToken: TestContext.CancellationToken));
+        await Assert.ThrowsExactlyAsync<TimeoutException>(() => ReadAllAsync(new ClockEventsClient(handler.Client, ShortConnectTimeout), cancellationToken: TestContext.CancellationToken));
     }
 
     [TestMethod]
     public async Task CallerCancellationIsNotReportedAsTimeout()
     {
-        var handler = new EventStreamHandler();
+        using var handler = new EventStreamHandler();
         handler.Stream.Write(Connected);
         using var cancellation = new CancellationTokenSource(ShortConnectTimeout);
 
-        await Assert.ThrowsAsync<OperationCanceledException>(() => ReadAllAsync(new ClockEventsClient(handler.CreateClient()), cancellationToken: cancellation.Token));
+        await Assert.ThrowsAsync<OperationCanceledException>(() => ReadAllAsync(new ClockEventsClient(handler.Client), cancellationToken: cancellation.Token));
     }
 
     private static async Task<List<ClockEvent>> ReadAllAsync(

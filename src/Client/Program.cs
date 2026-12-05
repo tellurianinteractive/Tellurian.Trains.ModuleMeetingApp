@@ -20,12 +20,11 @@ builder.Services.AddLocalization(options =>
 builder.Services.AddBlazoredLocalStorage();
 builder.Services.AddBlazoredToast();
 
-builder.Services.AddScoped<ContentService>();
+builder.Services.AddContentService();
 builder.Services.AddScoped<RegistrationsService>();
-builder.Services.AddScoped<ClocksService>();
+builder.Services.AddClocksService();
 builder.Services.AddClockEventsClient();
 builder.Services.AddSingleton<LanguageUtility>();
-builder.Services.AddSingleton<InteropService>();
 
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
 

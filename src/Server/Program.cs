@@ -1,5 +1,4 @@
 ﻿using Microsoft.OpenApi;
-using System.Reflection;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -65,8 +64,8 @@ app.UseSwaggerUI(c =>
 app.UseRequestLocalization(options =>
 {
     options.SetDefaultCulture(LanguageUtility.DefaultLanguage);
-    options.AddSupportedCultures(LanguageUtility.Languages);
-    options.AddSupportedUICultures(LanguageUtility.Languages);
+    options.AddSupportedCultures([.. LanguageUtility.Languages]);
+    options.AddSupportedUICultures([.. LanguageUtility.Languages]);
     options.FallBackToParentCultures = true;
     options.FallBackToParentUICultures = true;
 });
@@ -80,6 +79,6 @@ app.MapRazorPages();
 app.MapControllers();
 app.MapFallbackToFile("index.html");
 
-app.Logger.LogInformation("App version {version} starting at {time}", Assembly.GetExecutingAssembly().GetName().Version, DateTimeOffset.Now.ToString("g"));
+ProgramLog.LogStarting(app.Logger, AppVersion.ServerVersion);
 
 app.Run();

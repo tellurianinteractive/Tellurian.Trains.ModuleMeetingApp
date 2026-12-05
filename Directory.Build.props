@@ -9,11 +9,15 @@
 	</PropertyGroup>
 	
 	<PropertyGroup>
+		<AppTargetFramework>net11.0</AppTargetFramework>
+		<PackageTargetFrameworks>net11.0</PackageTargetFrameworks>
 		<Nullable>enable</Nullable>
 		<LangVersion>latest</LangVersion>
 		<ImplicitUsings>enable</ImplicitUsings>
-		<EnableNETAnalyzers>true</EnableNETAnalyzers>
+		<AnalysisLevel>latest-all</AnalysisLevel>
+		<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
 		<TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+		<MSTestAnalysisMode>All</MSTestAnalysisMode>
 	</PropertyGroup>
 	
 	<PropertyGroup Condition="'$(Configuration)'=='Release'">

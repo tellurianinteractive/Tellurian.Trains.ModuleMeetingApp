@@ -9,7 +9,7 @@ public static class LanguageExtensions
     public static bool IsDefaultLanguage => DefaultLanguage.IsLanguage();
     public static string DefaultLanguage => "en";
 
-    private static IDictionary<Language, string> LanguageToTwoLetterISOLanguageNameMap =>
+    private static Dictionary<Language, string> LanguageToTwoLetterISOLanguageNameMap =>
          new Dictionary<Language, string>() {
                  { Language.Default, DefaultLanguage},
                  { Language.English, "en" },
@@ -22,14 +22,15 @@ public static class LanguageExtensions
                  { Language.Czech, "cs" },
                  { Language.Slovenian, "sl" }
          };
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "Lower case is wanted for display, not for comparison.")]
     public static string ToLower(this LocalizedString me) => me?.Value?.ToLowerInvariant() ?? string.Empty;
 
     public async static Task<string> GetMarkdownAsync(this CultureInfo culture, string path, string pageName)
     {
         var specificCutureFileName = $"{path}/{pageName}.{culture.TwoLetterISOLanguageName}.md";
-        if (File.Exists(specificCutureFileName)) return await File.ReadAllTextAsync(specificCutureFileName);
+        if (File.Exists(specificCutureFileName)) return await File.ReadAllTextAsync(specificCutureFileName).ConfigureAwait(false);
         var defaultCultureFileName = $"{path}/{pageName}.md";
-        if (File.Exists(defaultCultureFileName)) return await File.ReadAllTextAsync(defaultCultureFileName);
+        if (File.Exists(defaultCultureFileName)) return await File.ReadAllTextAsync(defaultCultureFileName).ConfigureAwait(false);
         return string.Empty;
     }
 }

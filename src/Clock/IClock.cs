@@ -13,10 +13,10 @@ public interface IClock
     ClockEventSnapshot EventSnapshot { get; }
     IEnumerable<User> ClockUsers { get; }
 
-    event EventHandler<string>? OnUpdate;
+    event EventHandler? OnUpdate;
 
-    bool UpdateSettings(IPAddress? ipAddress, string? username, string? password, Settings settings);
-    bool UpdateUser(IPAddress? ipAddress, string? username, string? clientVersion = "");
+    bool UpdateSettings(IPAddress? ipAddress, string? userName, string? password, Settings settings);
+    bool UpdateUser(IPAddress? ipAddress, string? userName, string? clientVersion = "");
     bool IsUser(string? password);
     bool IsAdministrator(string? password);
     bool TryStartTick(string? userName, string? password);

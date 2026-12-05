@@ -6,13 +6,12 @@
 
 @implements IAsyncDisposable
 
-@inject ClocksService ClocksService
+@inject IClocksService ClocksService
 @inject IClockEventsClient EventsClient
 @inject IJSRuntime JS
 @inject RegistrationsService RegistrationService
 @inject IStringLocalizer<App> Localizer
 @inject IToastService ToastService
-@inject InteropService InteropService
 @inject NavigationManager Navigator
 
 <div style="height: 100%; width: 100%">

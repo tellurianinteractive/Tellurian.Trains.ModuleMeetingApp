@@ -61,13 +61,25 @@ public class ClockStatusBuilderTests
     }
 
     [TestMethod]
-    public void NotStartedClock() => AssertSameAsPolling(CreateClock());
+    public void NotStartedClock()
+    {
+        using var clock = CreateClock();
+        AssertSameAsPolling(clock);
+    }
 
     [TestMethod]
-    public void ClockWithoutWeekdays() => AssertSameAsPolling(CreateClock(s => s.StartWeekday = null));
+    public void ClockWithoutWeekdays()
+    {
+        using var clock = CreateClock(s => s.StartWeekday = null);
+        AssertSameAsPolling(clock);
+    }
 
     [TestMethod]
-    public void ClockOverMidnightWithoutWeekdays() => AssertSameAsPolling(CreateClock(s => { s.StartWeekday = null; s.StartTime = TimeSpan.FromHours(20); }));
+    public void ClockOverMidnightWithoutWeekdays()
+    {
+        using var clock = CreateClock(s => { s.StartWeekday = null; s.StartTime = TimeSpan.FromHours(20); });
+        AssertSameAsPolling(clock);
+    }
 
     [TestMethod]
     public void RunningClock()
@@ -105,12 +117,16 @@ public class ClockStatusBuilderTests
     }
 
     [TestMethod]
-    public void ClockWithScheduledPause() => AssertSameAsPolling(CreateClock(s =>
+    public void ClockWithScheduledPause()
     {
-        s.PauseTime = new TimeSpan(13, 30, 0);
-        s.PauseReason = PauseReason.Lunch;
-        s.ExpectedResumeTime = new TimeSpan(14, 15, 0);
-    }));
+        using var clock = CreateClock(s =>
+        {
+            s.PauseTime = new TimeSpan(13, 30, 0);
+            s.PauseReason = PauseReason.Lunch;
+            s.ExpectedResumeTime = new TimeSpan(14, 15, 0);
+        });
+        AssertSameAsPolling(clock);
+    }
 
     [TestMethod]
     public void PausedClockShowingRealTime()
@@ -129,10 +145,18 @@ public class ClockStatusBuilderTests
     }
 
     [TestMethod]
-    public void RealtimeClock() => AssertSameAsPolling(CreateClock(s => s.IsRealtime = true), compareIsElapsed: false);
+    public void RealtimeClock()
+    {
+        using var clock = CreateClock(s => s.IsRealtime = true);
+        AssertSameAsPolling(clock, compareIsElapsed: false);
+    }
 
     [TestMethod]
-    public void ClockWithMessage() => AssertSameAsPolling(CreateClock(s => s.Message = new Message { DefaultText = "Fika at 15:00" }));
+    public void ClockWithMessage()
+    {
+        using var clock = CreateClock(s => s.Message = new Message { DefaultText = "Fika at 15:00" });
+        AssertSameAsPolling(clock);
+    }
 
     [TestMethod]
     public void ConnectedEventGivesServerData()

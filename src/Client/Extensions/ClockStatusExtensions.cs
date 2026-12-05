@@ -51,12 +51,12 @@ public static class ClockStatusExtensions
         return (gameHour - Math.Floor(gameHour)) * 60;
     }
 
-    public static double Hours(this ClockStatus? me) => me.HasTime() ? double.Parse(me.Time[..2]) + me.Minutes() / 60.0 : 0;
-    public static int Minutes(this ClockStatus? me) => me.HasTime() ? int.Parse(me.Time[3..]) : 0;
+    public static double Hours(this ClockStatus? me) => me.HasTime() ? double.Parse(me.Time[..2], CultureInfo.InvariantCulture) + me.Minutes() / 60.0 : 0;
+    public static int Minutes(this ClockStatus? me) => me.HasTime() ? int.Parse(me.Time[3..], CultureInfo.InvariantCulture) : 0;
     private static bool HasTime([NotNullWhen(true)] this ClockStatus? me) => me is not null && me.Time.Length == 5;
 
     public static bool IsClientVersionCompatibleWithServerVersion(this ClockStatus? me) =>
-        me is null || string.IsNullOrWhiteSpace(me.ServerVersionNumber) || me.ServerVersionNumber.StartsWith(ClientVersion.Value.ComparableVersionNumber());
+        me is null || string.IsNullOrWhiteSpace(me.ServerVersionNumber) || me.ServerVersionNumber.StartsWith(ClientVersion.Value.ComparableVersionNumber(), StringComparison.Ordinal);
 
     public static string TimeFontSize(this ClockStatus? me, Registration? registration) =>
         me.HasMessageText(40) ? "24vw" :
@@ -68,9 +68,10 @@ public static class ClockStatusExtensions
         => me is not null && (me.Message.Length >= minLength || me.IsPaused || me.IsUnavailable || (me.StoppedByUser.HasValue() && me.StoppingReason != nameof(Contracts.Models.StopReason.Other)));
 
     public static bool ShowClockQrCode(this ClockStatus? me) => me?.IsRunning == false && me?.IsElapsed == false;
+    [SuppressMessage("Design", "CA1055:URI-like return values should not be strings", Justification = "The URL is used as text, encoded in a QR code.")]
     public static string ClockUrl(this ClockStatus? me, NavigationManager navigator) =>
         me is null ? string.Empty :
-            $"{navigator.BaseUri.Replace("localhost", me.HostAddress)}clock/{me.Name}";
+            $"{navigator.BaseUri.Replace("localhost", me.HostAddress, StringComparison.OrdinalIgnoreCase)}clock/{me.Name}";
 
 
     public static string PauseMessage(this ClockStatus me, IStringLocalizer<App> localizer) =>
@@ -88,8 +89,8 @@ public static class ClockStatusExtensions
 
     public static string StoppingMessage(this ClockStatus? me, IStringLocalizer<App> localizer) =>
         me is null ? string.Empty :
-        me.StoppingReason == nameof(StopReason.Other) ? string.Format(localizer["StoppedByUser"].Value, me.StoppedByUser) :
-        string.Format(localizer["UserHasStoppedOfReason"].Value, me.StoppedByUser, localizer[me.StoppingReason]);
+        me.StoppingReason == nameof(StopReason.Other) ? string.Format(CultureInfo.CurrentCulture, localizer["StoppedByUser"].Value, me.StoppedByUser) :
+        string.Format(CultureInfo.CurrentCulture, localizer["UserHasStoppedOfReason"].Value, me.StoppedByUser, localizer[me.StoppingReason]);
 
     public static bool ShowStoppingMessage(this ClockStatus? me) =>
         me is not null && !me.IsRealtime && me.StoppedByUser.HasValue() && me.StoppingReason.HasValue();

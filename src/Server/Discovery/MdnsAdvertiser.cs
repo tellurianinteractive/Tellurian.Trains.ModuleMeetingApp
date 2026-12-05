@@ -1,10 +1,13 @@
 ﻿using Makaretu.Dns;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
 
 namespace Tellurian.Trains.MeetingApp.Server.Discovery;
 
+[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Created by dependency injection.")]
 internal sealed partial class MdnsAdvertiser(
     IOptions<ServiceDiscoveryOptions> options,
     IServer server,
@@ -19,7 +22,7 @@ internal sealed partial class MdnsAdvertiser(
     private const string VersionProperty = "version";
 
     private readonly ServiceDiscoveryOptions _options = options.Value;
-    private readonly IServer _server = server;
+    private readonly IFeatureCollection _serverFeatures = server.Features;
     private readonly IHostApplicationLifetime _lifetime = lifetime;
     private readonly ILogger<MdnsAdvertiser> _logger = logger;
     private readonly Lock _lock = new();
@@ -37,9 +40,10 @@ internal sealed partial class MdnsAdvertiser(
         return Task.CompletedTask;
     }
 
-    public Task StopAsync(CancellationToken cancellationToken)
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Advertising is optional; a failure is logged and must not stop the server.")]
+    public async Task StopAsync(CancellationToken cancellationToken)
     {
-        _started.Dispose();
+        await _started.DisposeAsync();
         lock (_lock)
         {
             if (_discovery is not null && _profile is not null)
@@ -54,7 +58,6 @@ internal sealed partial class MdnsAdvertiser(
                 }
             }
         }
-        return Task.CompletedTask;
     }
 
     public void Dispose()
@@ -67,11 +70,12 @@ internal sealed partial class MdnsAdvertiser(
         }
     }
 
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "Advertising is optional; a failure is logged and must not stop the server.")]
     private void Advertise()
     {
         try
         {
-            var addresses = _server.Features.Get<IServerAddressesFeature>()?.Addresses ?? [];
+            var addresses = _serverFeatures.Get<IServerAddressesFeature>()?.Addresses ?? [];
             // No addresses when the app runs without a server, such as when the OpenAPI document is generated at build.
             if (addresses.Count == 0) return;
             if (SelectEndpoint(addresses) is not { } endpoint)

@@ -11,7 +11,7 @@ public class MidnightTests
             Duration = TimeSpan.FromHours(12),
             Speed = 60
         });
-        var target = new ClockServer(options, new TestTimeProvider { TestTime = DateTimeOffset.Parse("2022-12-01 13:00:00") }, new NullLogger<ClockServer>());
+        var target = new ClockServer(options, new TestTimeProvider { TestTime = DateTimeOffset.Parse("2022-12-01 13:00:00", CultureInfo.InvariantCulture) }, new NullLogger<ClockServer>());
         target.UpdateSettings(IPAddress.Loopback, "Stefan", Settings.DefaultPassword, new Settings
         {
             StartTime = startTime,
@@ -32,7 +32,7 @@ public class MidnightTests
     [TestMethod]
     public void WeekdayAdvancesAtMidnight()
     {
-        var target = CreateClock(new TimeSpan(23, 50, 0), Weekday.Friday);
+        using var target = CreateClock(new TimeSpan(23, 50, 0), Weekday.Friday);
         TickMinutes(target, 9);
         Assert.AreEqual(Weekday.Friday, target.Status.Weekday);
         TickMinutes(target, 6);
@@ -44,7 +44,7 @@ public class MidnightTests
     [TestMethod]
     public void SessionAdvancesAtMidnight()
     {
-        var target = CreateClock(new TimeSpan(23, 50, 0), Weekday.Friday);
+        using var target = CreateClock(new TimeSpan(23, 50, 0), Weekday.Friday);
         TickMinutes(target, 9);
         Assert.AreEqual(1, target.Status.AsApiContract().Session);
         TickMinutes(target, 6);
@@ -54,7 +54,7 @@ public class MidnightTests
     [TestMethod]
     public void SessionContinuesAfterSunday()
     {
-        var target = CreateClock(new TimeSpan(23, 30, 0), Weekday.Sunday);
+        using var target = CreateClock(new TimeSpan(23, 30, 0), Weekday.Sunday);
         TickMinutes(target, 45);
         Assert.AreEqual(Weekday.Monday, target.Status.Weekday);
         Assert.AreEqual(2, target.Status.AsApiContract().Session);
@@ -63,7 +63,7 @@ public class MidnightTests
     [TestMethod]
     public void WithoutWeekdaysNoSessionIsDetermined()
     {
-        var target = CreateClock(new TimeSpan(23, 30, 0), Weekday.NoDay);
+        using var target = CreateClock(new TimeSpan(23, 30, 0), Weekday.NoDay);
         Assert.AreEqual(0, target.Status.AsApiContract().Session);
         TickMinutes(target, 45);
         Assert.AreEqual(0, target.Status.AsApiContract().Session);
@@ -72,7 +72,7 @@ public class MidnightTests
     [TestMethod]
     public void SundayIsFollowedByMonday()
     {
-        var target = CreateClock(new TimeSpan(23, 30, 0), Weekday.Sunday);
+        using var target = CreateClock(new TimeSpan(23, 30, 0), Weekday.Sunday);
         TickMinutes(target, 45);
         Assert.AreEqual(Weekday.Monday, target.Status.Weekday);
         Assert.AreEqual("00:15", target.Status.AsApiContract().Time);
@@ -81,7 +81,7 @@ public class MidnightTests
     [TestMethod]
     public void NoWeekdayStaysWithoutWeekdayAfterMidnight()
     {
-        var target = CreateClock(new TimeSpan(23, 30, 0), Weekday.NoDay);
+        using var target = CreateClock(new TimeSpan(23, 30, 0), Weekday.NoDay);
         TickMinutes(target, 45);
         Assert.AreEqual(Weekday.NoDay, target.Status.Weekday);
         Assert.AreEqual(string.Empty, target.Status.AsApiContract().Weekday);
@@ -91,7 +91,7 @@ public class MidnightTests
     [TestMethod]
     public void BreakAfterMidnightStopsClockAtBreakTime()
     {
-        var target = CreateClock(new TimeSpan(23, 0, 0), Weekday.Monday, breakTime: new TimeSpan(0, 30, 0));
+        using var target = CreateClock(new TimeSpan(23, 0, 0), Weekday.Monday, breakTime: new TimeSpan(0, 30, 0));
         TickMinutes(target, 89);
         Assert.IsFalse(target.IsBreak);
         target.Tick();
@@ -103,7 +103,7 @@ public class MidnightTests
     [TestMethod]
     public void BreakBeforeMidnightWithoutWeekdayStopsClockAtBreakTime()
     {
-        var target = CreateClock(new TimeSpan(22, 0, 0), Weekday.NoDay, breakTime: new TimeSpan(23, 0, 0));
+        using var target = CreateClock(new TimeSpan(22, 0, 0), Weekday.NoDay, breakTime: new TimeSpan(23, 0, 0));
         TickMinutes(target, 59);
         Assert.IsFalse(target.IsBreak);
         target.Tick();
@@ -113,7 +113,7 @@ public class MidnightTests
     [TestMethod]
     public void OverriddenTimeAfterMidnightIsNextDay()
     {
-        var target = CreateClock(new TimeSpan(22, 0, 0), Weekday.Wednesday, overriddenTime: new TimeSpan(1, 0, 0));
+        using var target = CreateClock(new TimeSpan(22, 0, 0), Weekday.Wednesday, overriddenTime: new TimeSpan(1, 0, 0));
         Assert.AreEqual(TimeSpan.FromHours(3), target.Elapsed);
         Assert.AreEqual(Weekday.Thursday, target.Status.Weekday);
         Assert.AreEqual("01:00", target.Status.AsApiContract().Time);
@@ -189,7 +189,7 @@ public class MidnightTests
     [TestMethod]
     public void IsElapsedIsFalseBeforeStartWhenWeekdayIsSet()
     {
-        var target = CreateClock(new TimeSpan(23, 50, 0), Weekday.Friday);
+        using var target = CreateClock(new TimeSpan(23, 50, 0), Weekday.Friday);
         Assert.IsFalse(target.Settings.AsApiContract().IsElapsed);
         target.Tick();
         Assert.IsTrue(target.Settings.AsApiContract().IsElapsed);
@@ -198,7 +198,7 @@ public class MidnightTests
     [TestMethod]
     public void StatusIsElapsedOnlyAfterStart()
     {
-        var target = CreateClock(new TimeSpan(8, 0, 0), Weekday.Monday);
+        using var target = CreateClock(new TimeSpan(8, 0, 0), Weekday.Monday);
         Assert.IsFalse(target.Status.AsApiContract().IsElapsed);
         target.Tick();
         target.StopTick();

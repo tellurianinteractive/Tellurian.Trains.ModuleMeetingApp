@@ -25,7 +25,7 @@ internal sealed class ClockEventStream(
     public async IAsyncEnumerable<SseItem<ClockEvent>> ReadAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var changed = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true });
-        void OnUpdate(object? sender, string clockName) => changed.Writer.TryWrite(true);
+        void OnUpdate(object? sender, EventArgs e) => changed.Writer.TryWrite(true);
 
         _clock.OnUpdate += OnUpdate;
         try

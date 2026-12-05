@@ -57,7 +57,7 @@ namespace Tellurian.Trains.MeetingApp.Server.Controllers
                 {
                     ClientVersion = u.ClientVersion,
                     IPAddress = u.IPAddress.ToString(),
-                    LastUsedTime = u.LastUsedTime.ToString("T"),
+                    LastUsedTime = u.LastUsedTime.ToString("T", CultureInfo.InvariantCulture),
                     UserName = u.UserName
                 }));
         }

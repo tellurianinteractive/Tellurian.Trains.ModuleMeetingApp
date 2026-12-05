@@ -7,5 +7,3 @@ global using Tellurian.Trains.MeetingApp.Clocks.Tests.Helpers;
 global using Tellurian.Trains.MeetingApp.Contracts;
 global using Tellurian.Trains.MeetingApp.Contracts.Events;
 global using Tellurian.Trains.MeetingApp.Contracts.Models;
-
-[assembly: Parallelize]

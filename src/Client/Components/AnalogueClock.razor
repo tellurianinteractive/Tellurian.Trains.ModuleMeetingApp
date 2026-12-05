@@ -1,6 +1,4 @@
-﻿@inject InteropService InteropService
-
-<div style="height: @ClockHeight">
+﻿<div style="@ClockHeightStyle">
     <svg xmlns="http://www.w3.org/2000/svg"
          xmlns:xlink="http://www.w3.org/1999/xlink"
          viewBox="-1100 -1100 2200 2200" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
@@ -76,43 +74,30 @@
     [Parameter] public ClockStatus? Status { get; set; }
     [Parameter] public Registration? Registration { get; set; }
 
-    string ClockHeight = "40vw";
+    // The clock is as large as the space allows: the window width, or the window height minus the other content.
+    // Its size is scaled down when a message, a weekday or the QR code also needs space.
+    const string NormalSize = "min(100vw, (100vh - 300px) * 0.8)";
+    const string NormalDynamicSize = "min(100vw, (100dvh - 300px) * 0.8)";
+    const string MaximizedSize = "min(100vw, (100vh - 100px) * 0.97)";
+    const string MaximizedDynamicSize = "min(100vw, (100dvh - 100px) * 0.97)";
 
-    protected override async Task OnInitializedAsync()
-    {
-        await GetClockHeight();
-    }
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        await GetClockHeight();
-    }
+    bool IsMaximized => Registration?.DisplayTimeMaximized == true;
 
-    async Task GetClockHeight()
-    {
-        var windowSize = await InteropService.GetDimensionsAsync();
-        if (windowSize is null)
-            ClockHeight = Registration?.DisplayTimeMaximized == true ? "64vw" : "40vw";
-        else
-            ClockHeight = Registration?.DisplayTimeMaximized == true ? $"{MaximizedHeight(windowSize, Status)}px" : $"{NormalHeight(windowSize, Status)}px";
-        //StateHasChanged();
-    }
+    // dvh follows the visible height on phones; vh is the fallback for browsers without dvh.
+    string ClockHeightStyle =>
+        IsMaximized ?
+        $"height: {Height(MaximizedScaling, MaximizedSize)}; height: {Height(MaximizedScaling, MaximizedDynamicSize)}" :
+        $"height: {Height(NormalScaling, NormalSize)}; height: {Height(NormalScaling, NormalDynamicSize)}";
 
-    int NormalHeight(WindowDimensions window, ClockStatus? status)
-    {
-        var scaling = status is null ? 1.0 : status.ShowClockQrCode() ? 0.5 : status.Message.Length > 50 ? 0.6 : status.Message.Length > 0 ? 0.8 : 1.0;
-        scaling *= status is not null && status.Weekday.Length > 0 ? 0.95 : 1.0;
-        if (window.Height - window.Width > 200) return (int)(window.Width * scaling);
-        return (int)((window.Height - 300) * 0.8 * scaling);
-    }
+    static string Height(double scaling, string size) => $"calc({scaling.ToString("0.###", CultureInfo.InvariantCulture)} * {size})";
 
-    int MaximizedHeight(WindowDimensions window, ClockStatus? status)
-    {
-        var scaling = status is null ? 1.0 : status.ShowClockQrCode() ? 0.5 : status.Message.Length > 50 ? 0.8 : status.Message.Length > 0 ? 0.85 : 1.0;
-        scaling *= status is not null && status.Weekday.Length > 0 ? 0.9 : 1.0;
-        if (window.Height - window.Width > 200) return (int)(window.Width * scaling);
-        return (int)((window.Height - 100) * 0.97 * scaling);
-    }
+    double NormalScaling =>
+        (Status is null ? 1.0 : Status.ShowClockQrCode() ? 0.5 : Status.Message.Length > 50 ? 0.6 : Status.Message.Length > 0 ? 0.8 : 1.0) *
+        (Status is not null && Status.Weekday.Length > 0 ? 0.95 : 1.0);
 
+    double MaximizedScaling =>
+        (Status is null ? 1.0 : Status.ShowClockQrCode() ? 0.5 : Status.Message.Length > 50 ? 0.8 : Status.Message.Length > 0 ? 0.85 : 1.0) *
+        (Status is not null && Status.Weekday.Length > 0 ? 0.9 : 1.0);
 
     MarkupString Hour => $"<use xlink:href=\"#handh\" class=\"h1\" transform=\"rotate({HourRotate(Status.Hours())})\" />".ToMarkup();
     MarkupString Minute => $"<use xlink:href=\"#handm\" class=\"h1\" transform=\"rotate({MinuteRotate(Status.Minutes())})\" />".ToMarkup();
