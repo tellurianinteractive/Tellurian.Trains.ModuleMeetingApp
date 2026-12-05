@@ -13,8 +13,6 @@
     </select>
 </div>
 @code {
-    public const string ModulePath = "./Components/LanguageSelector.razor.js";
-
     string SelectedCulture = CultureInfo.CurrentCulture.Name;
 
     async Task SaveCultureAsync()
@@ -22,8 +20,7 @@
         if (!string.IsNullOrEmpty(SelectedCulture) && SelectedCulture == CultureInfo.CurrentCulture.Name) return;
         try
         {
-            await using var module = await JSRuntime.InvokeAsync<IJSObjectReference>("import", ModulePath);
-            await module.InvokeVoidAsync("setPreferredLanguage", SelectedCulture);
+            await JSRuntime.InvokeVoidAsync(BrowserStorage.SetItem, BrowserStorage.LanguageKey, SelectedCulture);
         }
         catch (JSException)
         {

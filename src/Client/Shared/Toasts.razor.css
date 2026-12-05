@@ -1,0 +1,16 @@
+.toasts {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 1100;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-width: min(90vw, 24rem);
+    pointer-events: none;
+}
+
+.toasts .alert {
+    margin: 0;
+    box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.3);
+}

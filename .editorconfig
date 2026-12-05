@@ -88,3 +88,7 @@ dotnet_diagnostic.CA2234.severity = none
 dotnet_diagnostic.CA2007.severity = none
 # Blazor components, ASP.NET Core controllers and MSTest test classes must be public, and so must the types they expose.
 dotnet_diagnostic.CA1515.severity = none
+
+[src/{Client,Server}/**.cs]
+# Internal classes in the apps are created by dependency injection, which the analyzer cannot see.
+dotnet_diagnostic.CA1812.severity = none

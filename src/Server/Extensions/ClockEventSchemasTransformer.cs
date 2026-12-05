@@ -7,7 +7,6 @@ namespace Tellurian.Trains.MeetingApp.Server.Extensions;
 // Event schemas are named after their types, with descriptions that start with the SSE event name. The generator's
 // discriminator for the polymorphic ClockEvent is removed: the event data has no type property, the SSE event name
 // tells which event it is.
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Created by dependency injection.")]
 internal sealed class ClockEventSchemasTransformer : IOpenApiDocumentTransformer
 {
     private const string EventStreamMediaType = "text/event-stream";

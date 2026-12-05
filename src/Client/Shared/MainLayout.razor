@@ -1,14 +1,12 @@
-﻿@using Blazored.Toast.Configuration;
-@using Tellurian.Trains.MeetingApp.Contracts.Models
+﻿@using Tellurian.Trains.MeetingApp.Contracts.Models
 @inherits LayoutComponentBase
 @inject IStringLocalizer<App> Localizer
-@inject RegistrationsService Registrations
+@inject IRegistrationsService Registrations
 @inject IClocksService Clocks
 
 <PageTitle>@Localizer["AppName"]</PageTitle>
 
-<BlazoredToasts RemoveToastsOnNavigation="true"
-                Timeout="2" />
+<Toasts />
 
 <div class="page">
     @if (IsDarkTheme)

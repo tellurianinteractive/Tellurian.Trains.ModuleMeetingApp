@@ -10,8 +10,7 @@ public static class WebAssemblyHostExtensions
         string? result;
         try
         {
-            await using var module = await jsInterop.InvokeAsync<IJSObjectReference>("import", Components.LanguageSelector.ModulePath);
-            result = await module.InvokeAsync<string?>("getPreferredLanguage");
+            result = await jsInterop.InvokeAsync<string?>(Services.BrowserStorage.GetItem, Services.BrowserStorage.LanguageKey);
         }
         catch (JSException)
         {

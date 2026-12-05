@@ -7,7 +7,6 @@ using Microsoft.Extensions.Options;
 
 namespace Tellurian.Trains.MeetingApp.Server.Discovery;
 
-[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes", Justification = "Created by dependency injection.")]
 internal sealed partial class MdnsAdvertiser(
     IOptions<ServiceDiscoveryOptions> options,
     IServer server,
