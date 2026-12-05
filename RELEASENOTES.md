@@ -32,12 +32,15 @@ Fixes:
 - **Client version** sent by clients of earlier Contract packages is now recorded, and a request without client version no longer clears a known version.
 - **Break** is cleared when the clock is started again after a break.
 - **Server version** is reported as the release version.
+- **Generated passwords** for new clocks use a secure random source, and can contain every character of the set.
+- **Analogue clock** adapts its size when the window is resized or the phone is turned.
 
 API and Open API:
 - **Breaking:** the NuGet package *Tellurian.Trains.MeetingApp.Contracts* targets .NET 11 only; .NET Standard 2.1 and .NET 10 are no longer supported.
 - **New event stream** `GET /api/clocks/{clock}/events` with the events `connected`, `configuration`, `state`, `time`, `message` and `heartbeat`. The Open API document describes the stream and has a JSON schema for each event.
 - **New in the NuGet package:** `IClockEventsClient` (registered with `AddClockEventsClient()`) reads the event stream, the event records describe the data, and `ClockStatusBuilder` builds a `ClockStatus` from the events for clients moving from polling.
 - **JSON serialization** in the NuGet package is source generated, so it works with trimming and native AOT.
+- **Breaking:** the services in the NuGet package are used through interfaces and registered with extension methods: `IClocksService` (`AddClocksService()`, also registering `IClockService` and `IClockAdministratorService`) and `IContentService` (`AddContentService()`). All their methods take an optional `CancellationToken`. `ErrorMessage.Messages` is an `IReadOnlyList<string>`, and the `HttpResponseMessage` extensions are in `HttpResponseMessageExtensions`.
 - **Polling** with `GET /api/clocks/{clock}/Time` works as before for existing clients, and also accepts the client version as `clientVersion`, the documented name.
 
 ### Release 3.9.0
