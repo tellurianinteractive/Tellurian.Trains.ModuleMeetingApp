@@ -1,20 +1,12 @@
-﻿
-namespace Tellurian.Trains.MeetingApp.Contracts.Services;
+﻿namespace Tellurian.Trains.MeetingApp.Contracts.Services;
 
-
-public interface IClockService
+/// <summary>
+/// Client of the clock API. Register it with <c>services.AddClocksService()</c>, which uses the registered
+/// <see cref="HttpClient"/>; <see cref="IClockService"/> and <see cref="IClockAdministratorService"/> resolve to the
+/// same instance.
+/// </summary>
+public interface IClocksService : IClockAdministratorService
 {
-    Task<IEnumerable<string>> AvailableClocksAsync();
-    Task<ClockStatus?> GetStatusAsync(string clockName, string? userName, string? clientVersion);
-
-}
-public interface IClockAdministratorService : IClockService
-{
-    Task<HttpResponseMessage> CreateAsync(string? userName, ClockSettings settings);
-    Task<IEnumerable<ClockUser>?> GetCurrentUsersAsync(string? clockName, string? administratorPassword);
-    Task<ClockSettings?> GetSettingsAsync(string? clockName, string? administratorPassword);
-    Task<HttpResponseMessage> StartAsync(string clockName, string? clockPassword, string? userName);
-    Task<HttpResponseMessage> StopAsync(string clockName, string? clockPassword, string? userName, string stopReason);
-    Task<HttpResponseMessage> UpdateAsync(string clockName, string? userName, string? administratorPassword, ClockSettings settings);
-    Task<HttpResponseMessage> UpdateUserAsync(string clockName, string? clockPassword, string? userName, string? clientVersionNumber);
+    /// <returns>The server version, or empty when the server cannot be reached.</returns>
+    Task<string> GetServerVersionAsync(CancellationToken cancellationToken = default);
 }

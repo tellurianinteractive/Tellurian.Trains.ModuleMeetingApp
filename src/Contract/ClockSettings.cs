@@ -1,5 +1,4 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using Tellurian.Trains.MeetingApp.Contracts.Models;
 using Tellurian.Trains.MeetingApp.Contracts.Resources;
 
 namespace Tellurian.Trains.MeetingApp.Contracts;

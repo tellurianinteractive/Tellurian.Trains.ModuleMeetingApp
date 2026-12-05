@@ -1,11 +1,9 @@
-﻿global using System;
-global using System.Linq;
+﻿global using System.Globalization;
 global using System.Net;
-global using System.Threading.Tasks;
-global using System.Globalization;
-global using System.IO;
+global using Microsoft.Extensions.Logging.Abstractions;
 global using Microsoft.VisualStudio.TestTools.UnitTesting;
-
-[assembly: Parallelize]
-
-
+global using Tellurian.Trains.MeetingApp.Clocks.Implementations;
+global using Tellurian.Trains.MeetingApp.Clocks.Tests.Helpers;
+global using Tellurian.Trains.MeetingApp.Contracts;
+global using Tellurian.Trains.MeetingApp.Contracts.Events;
+global using Tellurian.Trains.MeetingApp.Contracts.Models;

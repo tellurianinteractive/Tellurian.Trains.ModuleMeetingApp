@@ -1,8 +1,4 @@
 ﻿using Microsoft.OpenApi;
-using System.Reflection;
-using Tellurian.Trains.MeetingApp.Clocks;
-using Tellurian.Trains.MeetingApp.Clocks.Implementations;
-using Tellurian.Trains.MeetingApp.Contracts;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,9 +6,13 @@ builder.Services.AddMvc();
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
 builder.Services.Configure<ClockServerOptions>(builder.Configuration.GetSection(nameof(ClockServerOptions)));
-builder.Services.AddSingleton<ITimeProvider, SystemTimeProvider>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<LanguageUtility>();
 builder.Services.AddSingleton<ClockServers>();
+builder.Services.Configure<ServiceDiscoveryOptions>(builder.Configuration.GetSection(ServiceDiscoveryOptions.SectionName));
+builder.Services.AddHostedService<MdnsAdvertiser>();
+// Source generated JSON metadata for the clock events, so the event stream serializes them without reflection.
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, ClockEventJsonContext.Default));
 builder.Services.AddOpenApi(options =>
 {
     // OpenAPI 3.1 is supported by more client generators and tools than 3.2.
@@ -36,6 +36,7 @@ builder.Services.AddOpenApi(options =>
         };
         return Task.CompletedTask;
     });
+    options.AddDocumentTransformer<ClockEventSchemasTransformer>();
 });
 
 var app = builder.Build();
@@ -63,8 +64,8 @@ app.UseSwaggerUI(c =>
 app.UseRequestLocalization(options =>
 {
     options.SetDefaultCulture(LanguageUtility.DefaultLanguage);
-    options.AddSupportedCultures(LanguageUtility.Languages);
-    options.AddSupportedUICultures(LanguageUtility.Languages);
+    options.AddSupportedCultures([.. LanguageUtility.Languages]);
+    options.AddSupportedUICultures([.. LanguageUtility.Languages]);
     options.FallBackToParentCultures = true;
     options.FallBackToParentUICultures = true;
 });
@@ -78,6 +79,6 @@ app.MapRazorPages();
 app.MapControllers();
 app.MapFallbackToFile("index.html");
 
-app.Logger.LogInformation("App version {version} starting at {time}", Assembly.GetExecutingAssembly().GetName().Version, DateTimeOffset.Now.ToString("g"));
+ProgramLog.LogStarting(app.Logger, AppVersion.ServerVersion);
 
 app.Run();

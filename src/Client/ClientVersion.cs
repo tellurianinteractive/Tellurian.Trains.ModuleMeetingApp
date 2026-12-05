@@ -8,7 +8,7 @@ public static class ClientVersion
         Assembly.GetExecutingAssembly()?.GetName().Version ?? new Version("0.0.0.0");
 
     public static bool IsCompatibleWithServerVersion(this string serverVersion) => 
-        VersionNumber.StartsWith(serverVersion);
+        VersionNumber.StartsWith(serverVersion, StringComparison.Ordinal);
 
     public static string VersionNumber => Value.ThreeDigitsVersionNumber();
 }

@@ -1,5 +1,4 @@
 ﻿using System.Runtime.CompilerServices;
-using Tellurian.Trains.MeetingApp.Clocks.Extensions;
 
 [assembly: InternalsVisibleTo("Tellurian.Trains.Clocks.Server.Tests")]
 
@@ -40,7 +39,6 @@ internal static class ClockServerExtensions
             Speed = me.Speed,
             StartTime = me.StartTime,
             StartWeekday = me.StartWeekday,
-            TimeZoneOffset = me.UtcOffset,
             UserPassword = me.UserPassword
         };
 
@@ -66,6 +64,7 @@ internal static class ClockServerExtensions
             StoppedByUser = me.StoppingUser ?? "",
             StoppingReason = me.StopReason,
             Time = me.Time,
-            Weekday = me.Weekday
+            Weekday = me.Weekday,
+            Session = me.Session
         };
 }

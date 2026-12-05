@@ -1,49 +1,48 @@
-﻿using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using System.Diagnostics;
-using System.Net.Sockets;
+﻿using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Timers;
-using Tellurian.Trains.MeetingApp.Contracts;
-using Tellurian.Trains.MeetingApp.Contracts.Models;
-using Timer = System.Timers.Timer;
 
 [assembly: InternalsVisibleTo("Tellurian.Trains.MeetingApp.Clocks.Tests")]
 
 namespace Tellurian.Trains.MeetingApp.Clocks.Implementations;
 
-public sealed class ClockServer : IDisposable, IClock
+public sealed partial class ClockServer : IDisposable, IClock
 {
+    // The clock checks this often for a new fast minute, so minute changes come within this time of the exact one.
+    private static readonly TimeSpan TickInterval = TimeSpan.FromMilliseconds(100);
+
     private readonly ClockServerOptions Options;
-    private readonly ITimeProvider TimeProvider;
+    private readonly TimeProvider _timeProvider;
     private readonly ILogger<ClockServer> Logger;
-    private readonly Timer ClockTimer;
+    private readonly ITimer ClockTimer;
+    private readonly Lock _tickLock = new();
     private readonly List<User> Clients = [];
-    public event EventHandler<string>? OnUpdate;
+    private long _lastTickTimestamp;
+    public event EventHandler? OnUpdate;
 
     public static Version? ServerVersion => Assembly.GetAssembly(typeof(ClockServer))?.GetName().Version;
 
-    public ClockServer(IOptions<ClockServerOptions> options, ITimeProvider timeProvider, ILogger<ClockServer> logger)
+    public ClockServer(IOptions<ClockServerOptions> options, TimeProvider timeProvider, ILogger<ClockServer> logger)
     {
         Options = options?.Value ?? throw new ArgumentNullException(nameof(options));
-        TimeProvider = timeProvider;
+        _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
         Logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        ClockTimer = _timeProvider.CreateTimer(_ => OnTimer(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         Name = Options.Name;
         AdministratorPassword = Options.Password;
         UserPassword = string.Empty;
         UpdateSettings(Options.AsSettings());
         Elapsed = TimeSpan.Zero;
-        ClockTimer = new Timer(1000);
-        ClockTimer.Elapsed += Tick;
-        Logger.LogInformation("Clock '{clockname}' created.", Name);
+        LogCreated(Name);
     }
     public string Name { get; internal set; }
-    public TimeSpan UtcOffset => TimeZoneInfo.FindSystemTimeZoneById(Options.TimeZoneId).GetUtcOffset(DateTime.Today);
+    public TimeSpan UtcOffset => TimeZoneInfo.FindSystemTimeZoneById(Options.TimeZoneId).GetUtcOffset(UtcNow);
     public Settings Settings { get => this.AsSettings(); set => UpdateSettings(value); }
     public Status Status => this.AsStatus();
+    public ClockEventSnapshot EventSnapshot => this.AsEventSnapshot();
     public IEnumerable<User> ClockUsers => [.. Clients];
-    public DateTimeOffset LastAccessedTime => Clients.Count > 0 ? Clients.Max(c => c.LastUsedTime) : DateTimeOffset.Now;
+    public DateTimeOffset LastAccessedTime => Clients.Count > 0 ? Clients.Max(c => c.LastUsedTime) : UtcNow;
+    internal DateTimeOffset UtcNow => _timeProvider.GetUtcNow();
 
     public bool IsUser(string? password) =>
         string.IsNullOrWhiteSpace(UserPassword) && string.IsNullOrWhiteSpace(password) ||
@@ -81,6 +80,9 @@ public sealed class ClockServer : IDisposable, IClock
     internal TimeSpan Duration { get; set; }
     internal TimeSpan Elapsed { get; private set; }
     internal TimeSpan FastTime => StartDayAndTime + Elapsed;
+    // The fast time's days start at the start weekday's number and count each midnight.
+    // Without weekdays (NoDay), days are not used, so no session number can be determined.
+    internal int Session => IsRealtime || StartWeekday == Weekday.NoDay ? 0 : FastTime.Days - (int)StartWeekday + 1;
     internal TimeSpan Time { get { return IsRealtime ? RealDayAndTime : FastTime; } }
     internal TimeSpan RealEndDayAndTime => RealDayAndTime + TimeSpan.FromHours((Duration - Elapsed).TotalHours / Speed);
     internal TimeSpan RealEndAndDayTimeWithPause => RealEndDayAndTime + (PauseDayAndTime.HasValue && PauseDayAndTime.Value < RealEndDayAndTime ? PauseDuration : TimeSpan.Zero);
@@ -92,47 +94,46 @@ public sealed class ClockServer : IDisposable, IClock
     /// so that a pause after midnight is in the next day.
     /// </summary>
     internal DateTimeOffset? PauseAt { get; private set; }
-    private TimeSpan? PauseDayAndTime => PauseAt.HasValue ? RealDayAndTime + (PauseAt.Value - TimeProvider.UtcNow) : null;
+    private TimeSpan? PauseDayAndTime => PauseAt.HasValue ? RealDayAndTime + (PauseAt.Value - UtcNow) : null;
     internal TimeSpan? ExpectedResumeTime { get; private set; }
     internal TimeSpan PauseDuration => ExpectedResumeTime.HasValue && PauseTime.HasValue ? (ExpectedResumeTime.Value - PauseTime.Value).TimeOfDay() : TimeSpan.Zero;
-    internal TimeSpan RealDayAndTime { get { var now = TimeProvider.UtcNow + UtcOffset; var day = (int)now.DayOfWeek; return new TimeSpan(day == 0 ? 7 : day, now.Hour, now.Minute, now.Second); } }
+    internal TimeSpan RealDayAndTime { get { var now = UtcNow + UtcOffset; var day = (int)now.DayOfWeek; return new TimeSpan(day == 0 ? 7 : day, now.Hour, now.Minute, now.Second); } }
     internal TimeSpan RealTime => RealDayAndTime.AsTimeOnly();
 
     public override string ToString() => Name;
 
-    #region Clock control
     public ClockServer StartServer(Settings settings)
     {
         UpdateSettings(settings);
         return this;
     }
 
-    public void StopServer()
-    {
-        ClockTimer.Stop();
-    }
+    public void StopServer() => StopTimer();
 
-    public bool TryStartTick(string? user, string? password)
+    public bool TryStartTick(string? userName, string? password)
     {
         if (IsRunning) return true;
-        if (IsStoppingUser(user, password) || IsAdministrator(password))
+        if (IsStoppingUser(userName, password) || IsAdministrator(password))
         {
             if (IsAdministrator(password)) ResetPause();
             ResetStopping();
-            ClockTimer.Start();
+            IsBreak = false;
+            _lastTickTimestamp = _timeProvider.GetTimestamp();
+            ClockTimer.Change(TickInterval, TickInterval);
             IsRunning = true;
-            Logger.LogInformation("Clock '{ClockName}' was started by {username}.", Name, user);
+            LogStarted(Name, userName);
+            NotifyUpdate();
             return true;
         }
         return false;
     }
 
-    public bool TryStopTick(string? user, string? password, StopReason reason)
+    public bool TryStopTick(string? userName, string? password, StopReason reason)
     {
-        if (IsRunning && IsUser(password) && !string.IsNullOrWhiteSpace(user))
+        if (IsRunning && IsUser(password) && !string.IsNullOrWhiteSpace(userName))
         {
-            StopTick(reason, user);
-            Logger.LogInformation("Clock '{ClockName}' was stopped by {username}.", Name, user);
+            StopTick(reason, userName);
+            LogStopped(Name, userName);
             return true;
         }
         return false;
@@ -149,19 +150,37 @@ public sealed class ClockServer : IDisposable, IClock
     public void StopTick()
     {
         if (!IsRunning) return;
-        ClockTimer.Stop();
+        StopTimer();
         IsRunning = false;
+        NotifyUpdate();
     }
 
-    #endregion Clock control
+    private void StopTimer() => ClockTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 
-    private void Tick(object? me, ElapsedEventArgs args) => Tick();
+    private void NotifyUpdate() => OnUpdate?.Invoke(this, EventArgs.Empty);
 
-    internal void Tick()
+    // The fast time advances by the measured real time since the previous tick, so timer delays do not add up.
+    internal void OnTimer()
+    {
+        lock (_tickLock)
+        {
+            var now = _timeProvider.GetTimestamp();
+            var realTime = _timeProvider.GetElapsedTime(_lastTickTimestamp, now);
+            _lastTickTimestamp = now;
+            Advance(realTime);
+        }
+    }
+
+    /// <summary>
+    /// Advances the clock as for one second of real time.
+    /// </summary>
+    internal void Tick() => Advance(TimeSpan.FromSeconds(1));
+
+    private void Advance(TimeSpan realTime)
     {
         var previousFastTime = FastTime;
-        IncreaseTime();
-        if (TimeProvider.UtcNow >= PauseAt)
+        IncreaseTime(realTime * Speed);
+        if (UtcNow >= PauseAt)
         {
             IsPaused = true;
             IsRealtime = ShowRealTimeWhenPaused;
@@ -175,16 +194,16 @@ public sealed class ClockServer : IDisposable, IClock
         if (IsCompleted)
         {
             StopTick();
-            Logger.LogInformation("Clock '{ClockName}' session was completed.", Name);
+            LogCompleted(Name);
         }
     }
 
-    private void IncreaseTime()
+    private void IncreaseTime(TimeSpan fastTime)
     {
         var previousElapsed = Elapsed;
-        Elapsed = Elapsed.Add(TimeSpan.FromSeconds(Speed));
-        if (Elapsed.Minutes != previousElapsed.Minutes)
-            if (OnUpdate is not null) OnUpdate(this, Name);
+        Elapsed += fastTime;
+        if (Elapsed > Duration) Elapsed = Duration;
+        if (Elapsed.Minutes != previousElapsed.Minutes) NotifyUpdate();
     }
     public bool UpdateSettings(IPAddress? ipAddress, string? userName, string? password, Settings settings)
     {
@@ -193,8 +212,8 @@ public sealed class ClockServer : IDisposable, IClock
         var updated = UpdateSettings(settings);
         if (updated)
         {
-            if (OnUpdate is not null) OnUpdate(this, Name);
-            Logger.LogInformation("Clock '{ClockName}' settings was updated by {Username}.", Name, userName);
+            NotifyUpdate();
+            LogSettingsUpdated(Name, userName);
         }
         return updated;
     }
@@ -238,7 +257,7 @@ public sealed class ClockServer : IDisposable, IClock
     private DateTimeOffset? NearestRealTimeOf(TimeSpan? timeOfDay)
     {
         if (!timeOfDay.HasValue) return null;
-        var now = TimeProvider.UtcNow;
+        var now = UtcNow;
         var difference = (timeOfDay.Value - (now + UtcOffset).TimeOfDay).TimeOfDay();
         if (difference > TimeSpan.FromHours(12)) difference -= TimeSpan.FromDays(1);
         return now + difference;
@@ -260,7 +279,7 @@ public sealed class ClockServer : IDisposable, IClock
         ResetPause();
         ResetStopping();
         ResetBreak();
-        Logger.LogInformation("Clock {ClockName} was resetted", Name);
+        LogReset(Name);
     }
 
     public bool UpdateUser(IPAddress? ipAddress, string? userName, string? clientVersion = "")
@@ -274,18 +293,18 @@ public sealed class ClockServer : IDisposable, IClock
             var unknown = Clients.FirstOrDefault(e => ipAddress.Equals(e.IPAddress) && Unknown.Equals(e.UserName, StringComparison.OrdinalIgnoreCase));
             if (unknown is not null)
             {
-                unknown.Update(userName, clientVersion);
+                unknown.Update(userName, clientVersion, UtcNow);
                 return true;
             }
 
             var existing = Clients.Where(c => ipAddress.Equals(c.IPAddress) && userName.Equals(c.UserName, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (existing.Length == 0)
             {
-                Clients.Add(new User(ipAddress, userName, clientVersion));
-                Logger.LogInformation("Clock '{ClockName}' has new user '{Username}' from IP-address '{ClientIPadress}'", Name, userName, ipAddress);
+                Clients.Add(new User(ipAddress, userName, clientVersion, UtcNow));
+                LogNewUser(Name, userName, ipAddress);
                 return true;
             }
-            if (existing.Length >= 1) existing[0].Update(userName, clientVersion);
+            if (existing.Length >= 1) existing[0].Update(userName, clientVersion, UtcNow);
             return true;
         }
     }
@@ -294,7 +313,8 @@ public sealed class ClockServer : IDisposable, IClock
     {
         lock (Clients)
         {
-            foreach (var user in Clients.Where(c => c.LastUsedTime + age < DateTimeOffset.Now).ToList()) Clients.Remove(user);
+            var now = UtcNow;
+            foreach (var user in Clients.Where(c => c.LastUsedTime + age < now).ToList()) Clients.Remove(user);
         }
     }
 
@@ -323,33 +343,27 @@ public sealed class ClockServer : IDisposable, IClock
         BreakTime = null;
     }
 
-    public static IPAddress GetLocalIPAddress()
-    {
-        var host = Dns.GetHostEntry(Dns.GetHostName());
-        var ip = host.AddressList.Where(a => a.AddressFamily == AddressFamily.InterNetwork && a.ToString().StartsWith("192.", StringComparison.OrdinalIgnoreCase));
-        return ip.Any() ? ip.First() : IPAddress.Loopback;
-    }
 
+    public void Dispose() => ClockTimer.Dispose();
 
-    #region IDisposable Support
-    private bool disposedValue; // To detect redundant calls
+    [LoggerMessage(Level = LogLevel.Information, Message = "Clock '{ClockName}' created.")]
+    private partial void LogCreated(string clockName);
 
-    private void Dispose(bool disposing)
-    {
-        if (!disposedValue)
-        {
-            if (disposing)
-            {
-                ClockTimer?.Dispose();
-            }
-            disposedValue = true;
-        }
-    }
-    // This code added to correctly implement the disposable pattern.
-    public void Dispose()
-    {
-        // Do not change this code. Put cleanup code in Dispose(bool disposing) above.
-        Dispose(true);
-    }
-    #endregion
+    [LoggerMessage(Level = LogLevel.Information, Message = "Clock '{ClockName}' was started by {UserName}.")]
+    private partial void LogStarted(string clockName, string? userName);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Clock '{ClockName}' was stopped by {UserName}.")]
+    private partial void LogStopped(string clockName, string? userName);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Clock '{ClockName}' session was completed.")]
+    private partial void LogCompleted(string clockName);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Clock '{ClockName}' settings were updated by {UserName}.")]
+    private partial void LogSettingsUpdated(string clockName, string? userName);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Clock '{ClockName}' was reset.")]
+    private partial void LogReset(string clockName);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Clock '{ClockName}' has new user '{UserName}' from IP address {IPAddress}.")]
+    private partial void LogNewUser(string clockName, string userName, IPAddress ipAddress);
 }

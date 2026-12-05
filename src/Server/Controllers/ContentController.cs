@@ -1,6 +1,5 @@
 ﻿using Markdig;
 using Microsoft.AspNetCore.Mvc;
-using Tellurian.Trains.MeetingApp.Contracts;
 using Tellurian.Trains.MeetingApp.Contracts.Extensions;
 
 namespace Tellurian.Trains.MeetingApp.Server.Controllers

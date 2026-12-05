@@ -2,16 +2,16 @@
 @page "/clock/{name}"
 
 @using System.Net
-@using System.Timers
-@using System.Threading
+@using System.Text.Json
 
-@implements IDisposable
+@implements IAsyncDisposable
 
-@inject ClocksService ClocksService
-@inject RegistrationsService RegistrationService
+@inject IClocksService ClocksService
+@inject IClockEventsClient EventsClient
+@inject IJSRuntime JS
+@inject IRegistrationsService RegistrationService
 @inject IStringLocalizer<App> Localizer
 @inject IToastService ToastService
-@inject InteropService InteropService
 @inject NavigationManager Navigator
 
 <div style="height: 100%; width: 100%">
@@ -151,19 +151,22 @@
 {
     [Parameter] public string? Name { get; set; }
     ClockStatus? Status;
-    PeriodicTimer? UpdateTimer;
     bool IsShowingMore;
     Registration? Registration;
     StoppingClockModel stopClockModel = new StoppingClockModel();
     string? ErrorMessage;
-    const int InitialRequestTimeInterval = 2;
-    int RequestTimeInterval = InitialRequestTimeInterval;
+
+    static readonly TimeSpan MinimumRetryDelay = TimeSpan.FromSeconds(5);
+    static readonly TimeSpan MaximumRetryDelay = TimeSpan.FromMinutes(2);
+    readonly CancellationTokenSource Closing = new();
+    CancellationTokenSource? Connection;
+    DotNetObjectReference<Clock>? SelfReference;
+    IJSObjectReference? Module;
+    IJSObjectReference? VisibilityListener;
 
     protected override async Task OnInitializedAsync()
     {
-        UpdateTimer = new PeriodicTimer(TimeSpan.FromSeconds(RequestTimeInterval));
         Registration = await RegistrationService.GetAsync();
-        Status = await ClocksService.GetStatusAsync(ClockName, Registration?.UserName, ClientVersion.VersionNumber);
         ErrorMessage = null;
         if (Name.HasValue() && Registration is not null)
         {
@@ -175,23 +178,82 @@
                 await RegistrationService.SetAsync(Registration);
             }
         }
-        await GetUpdates();
+        _ = ReadEventsAsync();
     }
 
-    private async Task GetUpdates()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        while (true)
+        if (!firstRender) return;
+        SelfReference = DotNetObjectReference.Create(this);
+        try
         {
-            if (UpdateTimer is null)
-            {
-                await Task.Delay(500);
-            }
-            else
-            {
-                await UpdateTimer.WaitForNextTickAsync();
-            }
-            await Update();
+            Module = await JS.InvokeAsync<IJSObjectReference>("import", "./Pages/Clock.razor.js");
+            VisibilityListener = await Module.InvokeAsync<IJSObjectReference>("listenForPageVisible", SelfReference);
         }
+        catch (JSException)
+        {
+            // Without the listener, a lost connection is still found by the missing heartbeats.
+        }
+    }
+
+    /// <summary>
+    /// Reads the clock's events and reconnects when the connection is lost, until the page is closed.
+    /// Every connection starts with a full snapshot, so the status is rebuilt from scratch each time.
+    /// </summary>
+    private async Task ReadEventsAsync()
+    {
+        var retryDelay = MinimumRetryDelay;
+        while (!Closing.IsCancellationRequested)
+        {
+            using var connection = CancellationTokenSource.CreateLinkedTokenSource(Closing.Token);
+            Connection = connection;
+            var builder = new ClockStatusBuilder();
+            try
+            {
+                await foreach (var clockEvent in EventsClient.ReadAsync(ClockName, Registration?.UserName, ClientVersion.VersionNumber, connection.Token))
+                {
+                    if (builder.Apply(clockEvent) && builder.Build() is { } status)
+                    {
+                        Status = status;
+                        retryDelay = MinimumRetryDelay;
+                        await InvokeAsync(StateHasChanged);
+                    }
+                }
+            }
+            catch (OperationCanceledException) when (connection.IsCancellationRequested)
+            {
+                if (Closing.IsCancellationRequested) return;
+                continue; // Reconnect at once, for example when the page became visible again.
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TimeoutException or JsonException)
+            {
+                // The clock is unavailable; shown below, and retried after a delay.
+            }
+
+            Status = new ClockStatus { Name = ClockName, IsUnavailable = true };
+            await InvokeAsync(StateHasChanged);
+            try
+            {
+                await Task.Delay(retryDelay, connection.Token);
+                retryDelay = retryDelay * 2 > MaximumRetryDelay ? MaximumRetryDelay : retryDelay * 2;
+            }
+            catch (OperationCanceledException)
+            {
+                if (Closing.IsCancellationRequested) return;
+                retryDelay = MinimumRetryDelay;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Called from JavaScript when the page becomes visible again. The browser may have closed the connection
+    /// while the page was hidden, so a new connection is made at once instead of waiting for missing heartbeats.
+    /// </summary>
+    [JSInvokable]
+    public Task OnPageVisibleAsync()
+    {
+        Connection?.Cancel();
+        return Task.CompletedTask;
     }
 
     private async Task ShowMore()
@@ -210,13 +272,6 @@
 
     private bool DisplayStartStopSection => Registration?.DisplayTimeMaximized == false;
 
-    private async Task Update()
-    {
-        Status = await ClocksService.GetStatusAsync(ClockName, Registration?.UserName, ClientVersion.VersionNumber);
-        StateHasChanged();
-    }
-
-
     private async Task Start()
     {
         ErrorMessage = null;
@@ -232,7 +287,6 @@
             ToastService.ShowError(ErrorMessage);
         }
         StateHasChanged();
-
     }
 
     private async Task Stop()
@@ -255,43 +309,13 @@
 
     private string? GetErrorMessage(HttpResponseMessage response, string? unauthorisedMessage)
     {
-        if (response.IsSuccessStatusCode)
+        if (response.IsSuccessStatusCode) return null;
+        var errorMessage = Localizer[response.StatusCode.ToString()].ToString();
+        if (response.StatusCode == HttpStatusCode.Unauthorized && unauthorisedMessage is not null)
         {
-            if (RequestTimeInterval > InitialRequestTimeInterval)
-            {
-                RequestTimeInterval = InitialRequestTimeInterval;
-                UpdateTimer?.Dispose();
-                UpdateTimer = new PeriodicTimer(TimeSpan.FromSeconds(RequestTimeInterval));
-            }
-            return null;
-
+            errorMessage += ": " + string.Format(CultureInfo.CurrentCulture, unauthorisedMessage);
         }
-        else
-        {
-            var errorMessage = Localizer[response.StatusCode.ToString()].ToString();
-            if (response.StatusCode == HttpStatusCode.Unauthorized && unauthorisedMessage is not null)
-            {
-                errorMessage += ": " + string.Format(CultureInfo.CurrentCulture, unauthorisedMessage);
-            }
-            else
-            {
-                errorMessage = response.StatusCode switch
-                {
-                    HttpStatusCode.NotFound => errorMessage += ": " + IncreaseRequestTime(),
-                    _ => errorMessage
-                };
-            }
-            return errorMessage;
-        }
-    }
-
-    private string IncreaseRequestTime()
-    {
-        RequestTimeInterval *= 2;
-        if (RequestTimeInterval > 120) RequestTimeInterval = 128;
-        UpdateTimer?.Dispose();
-        UpdateTimer = new PeriodicTimer(TimeSpan.FromSeconds(RequestTimeInterval));
-        return $"Request interval is now {RequestTimeInterval}s";
+        return errorMessage;
     }
 
     private string ClockName => Name ?? Registration?.ClockName ?? ClockSettings.DemoClockName;
@@ -304,8 +328,22 @@
             string.Format(CultureInfo.CurrentCulture, Localizer["GameHourIsMinutesAndSeconds"].Value, status.MinutesPerHour(), seconds);
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
-        UpdateTimer?.Dispose();
+        Closing.Cancel();
+        try
+        {
+            if (VisibilityListener is not null)
+            {
+                await VisibilityListener.InvokeVoidAsync("stop");
+                await VisibilityListener.DisposeAsync();
+            }
+            if (Module is not null) await Module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser page is already gone.
+        }
+        SelfReference?.Dispose();
     }
 }

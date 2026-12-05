@@ -7,7 +7,7 @@ internal static class QrCoderExtensions
     public static string QRCode(this string text)
     {
         var png = text.AsPng();
-        return string.Format("data:image/pgn;base64,{0}", Convert.ToBase64String(png));
+        return $"data:image/png;base64,{Convert.ToBase64String(png)}";
     }
 
     private static byte[] AsPng(this string data)

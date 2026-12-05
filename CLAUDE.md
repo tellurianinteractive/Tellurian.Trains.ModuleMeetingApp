@@ -20,22 +20,23 @@ dotnet build src/Server/App.Server.csproj
 # Run the server (hosts both API and Blazor client)
 dotnet run --project src/Server/App.Server.csproj
 
-# Run tests
-dotnet test src/Clock.Tests/Clock.Tests.csproj
+# Run tests (Microsoft.Testing.Platform, set in global.json)
+dotnet test --project src/Clock.Tests/Clock.Tests.csproj
 
 # Run a specific test
-dotnet test src/Clock.Tests/Clock.Tests.csproj --filter "FullyQualifiedName~TestMethodName"
+dotnet test --project src/Clock.Tests/Clock.Tests.csproj --filter "FullyQualifiedName~TestMethodName"
 
-# Publish for specific platform (profiles: win-x64, win-arm64, linux-arm, linux-arm64, osx-x64)
-dotnet publish src/Server/App.Server.csproj -p:PublishProfile=win-x64
+# Publish a self-contained single-file server zip (RIDs: win-x64, win-arm64, linux-arm, linux-arm64, osx-x64)
+dotnet publish src/Server/App.Server.csproj -c Release -r win-x64
 ```
 
 ## Publishing
 
-`.github/workflows/publish.yml` publishes when a version tag `v<Version>` is pushed (the tag must match `<Version>` in `Directory.Build.props`):
+`.github/workflows/publish.yml` builds and tests every pull request and push to `master`. A push to `master` releases the `<Version>` in `Directory.Build.props` when it is not released yet; never push tags by hand. To release, step up `<Version>`, add its section to `RELEASENOTES.md`, and merge to `master`:
 - **NuGet** `Tellurian.Trains.MeetingApp.Contracts` via nuget.org trusted publishing (user `tellurian`). The policy is bound to the file name `publish.yml`; do not rename it.
 - **Azure** web app `fastclock` (framework dependent) via OpenID Connect, using the GitHub environment `production` and its variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`.
-- **GitHub release** with self-contained single-file server zips per platform and `fastclock-openapi.json`.
+- **GitHub release** with self-contained single-file server zips per platform and `fastclock-openapi.json`. The workflow creates the tag `v<Version>` and the release after a successful Azure deployment; the release notes are the version's section of `RELEASENOTES.md`.
+- The NuGet package is published when its version is not on nuget.org; the app is released when the tag `v<Version>` does not exist.
 
 NuGet and Azure can also be run manually (workflow_dispatch).
 
@@ -64,7 +65,8 @@ src/
 
 Base: `/api/clocks`
 
-- `GET /{clock}/Time` - Get clock status
+- `GET /{clock}/events` - Server Sent Events with time and status (used by the built-in client; see `src/Contract/SSE.txt`)
+- `GET /{clock}/Time` - Get clock status (polling, kept for older clients)
 - `PUT /{clock}/start` - Start clock (requires user registration)
 - `PUT /{clock}/stop/{reason}` - Stop clock with reason
 - `PUT /{clock}/user` - Register/update user
@@ -74,7 +76,7 @@ Base: `/api/clocks`
 ### Key Interfaces
 
 - `IClock` (Clock/): Core clock behavior - time, state, users
-- `ITimeProvider` (Clock/): Time abstraction for testing
+- `TimeProvider` (.NET): all clock time comes from it. `ClockServer` advances fast time every 100 ms by the measured real time × speed, so fast minutes are precise and do not drift
 - `IClockService`, `IClockAdministratorService` (Contract/): Client service contracts
 
 ## Code Style
@@ -82,7 +84,7 @@ Base: `/api/clocks`
 Enforced via `.editorconfig`:
 - File-scoped namespaces
 - Expression-bodied members when single-line
-- Tabs = 4 spaces, CRLF line endings
+- Tabs = 4 spaces, LF line endings (`.gitattributes`)
 - Interfaces prefixed with `I`
 - PascalCase for types, properties, methods
 
@@ -101,7 +103,11 @@ Add translations by creating/editing `App.{culture}.resx` files. Supported cultu
 
 ## Testing
 
-MSTest framework with parallel execution. Test helpers in `Clock.Tests/Helpers/`:
-- `TestTimeProvider` - Mock time for deterministic tests
+MSTest (`MSTest.Sdk`, Microsoft.Testing.Platform) with method-level parallel execution, set in `Clock.Tests/_AssemblySettings.cs`. Test helpers in `Clock.Tests/Helpers/`:
+- `TestTimeProvider` - a `TimeProvider` whose time the test sets; its timers never fire, so tests call `ClockServer.OnTimer()` or `Tick()` (one real second)
 
 Tests cover clock server functionality, JSON serialization, and settings management.
+
+## Code Review
+
+Reviews and the definition of done follow the user-level `tellurian-review` skill, the strict baseline common to all Tellurian.Trains repos. Rules in this file add to it; where they contradict it, raise the conflict.

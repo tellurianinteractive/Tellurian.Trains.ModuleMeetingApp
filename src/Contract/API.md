@@ -1,2 +1,43 @@
-# Fastclock WEP API Contract
-This NUGET-package is intended for client applications to the Fastclock Server App.
+# Fastclock Web API Contract
+This NuGet package is intended for client applications to the Fastclock Server App.
+It targets .NET 11, and its JSON serialization is source generated, so it works with trimming and native AOT.
+
+The OpenAPI document `fastclock-openapi.json`, attached to each GitHub release, describes the same API,
+including JSON schemas for all data and events, for clients in other languages.
+
+## Server Sent Events
+`GET /api/clocks/{clock}/events?user={user}&clientVersion={version}` streams the clock's time and status.
+The stream starts with a full snapshot (events `connected`, `configuration`, `state`, `message` and `time`),
+then sends only events that change, and a `heartbeat` when nothing else was sent for the interval given in `connected`.
+
+Read the events with `IClockEventsClient`. Register it with `services.AddClockEventsClient()`, which uses the
+registered `HttpClient`, or create one with `httpClient.CreateClockEventsClient()`:
+
+```csharp
+var client = httpClient.CreateClockEventsClient(); // HttpClient.BaseAddress is the server.
+await foreach (var clockEvent in client.ReadAsync("Demo", "Station A", "1.0.0", cancellationToken))
+{
+    switch (clockEvent)
+    {
+        case ClockTimeEvent time: Show(time.Time); break;
+        case ClockStateEvent state: Show(state.State); break;
+        // ...
+    }
+}
+```
+
+One call is one connection. When the stream ends or throws (`HttpRequestException`, or `TimeoutException`
+when heartbeats are missing), wait a few seconds and read again: every connection starts with a full snapshot.
+
+To present the clock with the data of the polling API, apply each event to a `ClockStatusBuilder`
+and call `Build()` to get a `ClockStatus`.
+
+Reasons and weekdays are sent as the names of `PauseReason`, `StopReason` and `Weekday`.
+
+## Polling
+`GET /api/clocks/{clock}/Time` and `ClockStatus` still work for existing clients. New clients should use the events.
+
+## Finding a local server
+A clock server on a local network advertises itself with mDNS (DNS-SD) as service type `_fastclock._tcp`.
+The TXT record has `path` (the API base path, `/api/clocks`), `scheme` (`http` or `https`) and `version`.
+Connect to `{scheme}://{address}:{port}{path}`. Look again after every network change.

@@ -1,5 +1,4 @@
 ﻿using System.Text.Json;
-using Tellurian.Trains.MeetingApp.Contracts;
 
 namespace Tellurian.Trains.MeetingApp.Clocks.Tests;
 

@@ -3,17 +3,17 @@
 public static class EnumExtensions
 {
     public static IEnumerable<(int value, string display)> Displays => 
-        ((DisplayMode[])Enum.GetValues(typeof(DisplayMode))).Select(v => ((int)v, v.ToString()));
+        Enum.GetValues<DisplayMode>().Select(v => ((int)v, v.ToString()));
 
     public static IEnumerable<(int value, string display)> Weekdays => 
-        ((Weekday[])Enum.GetValues(typeof(Weekday))).Select(v => ((int)v, v.ToString()));
+        Enum.GetValues<Weekday>().Select(v => ((int)v, v.ToString()));
 
     public static IEnumerable<(int value, string display)> PauseReasons => 
-        ((PauseReason[])Enum.GetValues(typeof(PauseReason))).Select(v => ((int)v, v.ToString()));
+        Enum.GetValues<PauseReason>().Select(v => ((int)v, v.ToString()));
 
     public static IEnumerable<(int value, string display)> StopReasons => 
-        ((StopReason[])Enum.GetValues(typeof(StopReason))).Select(v => ((int)v, v.ToString()));
+        Enum.GetValues<StopReason>().Select(v => ((int)v, v.ToString()));
 
     public static IEnumerable<(int value, string display)> Themes => 
-        ((Theme[])Enum.GetValues(typeof(Theme))).Select(v => ((int)v, v.ToString()));
+        Enum.GetValues<Theme>().Select(v => ((int)v, v.ToString()));
 }

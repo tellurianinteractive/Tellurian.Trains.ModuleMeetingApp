@@ -1,5 +1,3 @@
-using Blazored.LocalStorage;
-using Blazored.Toast;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Tellurian.Trains.MeetingApp.Client;
@@ -17,14 +15,12 @@ builder.Services.AddLocalization(options =>
 
 });
 
-builder.Services.AddBlazoredLocalStorage();
-builder.Services.AddBlazoredToast();
 
-builder.Services.AddScoped<ContentService>();
-builder.Services.AddScoped<RegistrationsService>();
-builder.Services.AddScoped<ClocksService>();
+builder.Services.AddContentService();
+builder.Services.AddClientServices();
+builder.Services.AddClocksService();
+builder.Services.AddClockEventsClient();
 builder.Services.AddSingleton<LanguageUtility>();
-builder.Services.AddSingleton<InteropService>();
 
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
 

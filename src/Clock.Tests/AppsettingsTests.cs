@@ -6,17 +6,22 @@ namespace Tellurian.Trains.MeetingApp.Clocks.Tests;
 [TestClass]
 public class AppsettingsTests
 {
-    readonly JsonSerializerOptions options = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions Options = new() { WriteIndented = true, Converters = { new TimeSpanConverter() } };
 
     [TestMethod]
-    public void CreateAppsettingsExample()
+    public void ClockServerOptionsSerializeAsAppsettings()
     {
-        var target = new AppSettings();
-        options.Converters.Add(new TimeSpanConverter());
-        File.WriteAllText("ExampleAppsettings.json", JsonSerializer.Serialize(target, options));
+        var json = JsonSerializer.Serialize(new AppSettings(), Options);
+
+        using var document = JsonDocument.Parse(json);
+        var clock = document.RootElement.GetProperty(nameof(ClockServerOptions));
+        Assert.AreEqual("TellurianClock", clock.GetProperty(nameof(ClockServerOptions.Name)).GetString());
+        Assert.AreEqual("06:00", clock.GetProperty(nameof(ClockServerOptions.StartTime)).GetString());
+        Assert.AreEqual("15:00", clock.GetProperty(nameof(ClockServerOptions.Duration)).GetString());
+        Assert.AreEqual(5.5, clock.GetProperty(nameof(ClockServerOptions.Speed)).GetDouble());
     }
 
-    public class AppSettings
+    private sealed class AppSettings
     {
         public ClockServerOptions ClockServerOptions { get; set; } = new ClockServerOptions
         {
@@ -27,7 +32,7 @@ public class AppsettingsTests
         };
     }
 
-    public class TimeSpanConverter : JsonConverter<TimeSpan>
+    private sealed class TimeSpanConverter : JsonConverter<TimeSpan>
     {
         public override TimeSpan Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {

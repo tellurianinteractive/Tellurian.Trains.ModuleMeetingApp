@@ -10,7 +10,7 @@ public static class WebAssemblyHostExtensions
         string? result;
         try
         {
-            result = await jsInterop.InvokeAsync<string?>("preferredLanguage.get");
+            result = await jsInterop.InvokeAsync<string?>(Services.BrowserStorage.GetItem, Services.BrowserStorage.LanguageKey);
         }
         catch (JSException)
         {

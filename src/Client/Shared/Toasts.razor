@@ -1,0 +1,36 @@
+﻿@implements IDisposable
+@inject IToastService ToastService
+@inject NavigationManager Navigator
+
+<div class="toasts">
+    @foreach (var toast in ToastService.Toasts)
+    {
+        <div class="alert @AlertClass(toast.Level)" role="@(toast.Level == ToastLevel.Error ? "alert" : "status")">@toast.Message</div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        ToastService.Changed += OnChanged;
+        Navigator.LocationChanged += OnLocationChanged;
+    }
+
+    void OnChanged(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    void OnLocationChanged(object? sender, LocationChangedEventArgs e) => ToastService.Clear();
+
+    static string AlertClass(ToastLevel level) => level switch
+    {
+        ToastLevel.Success => "alert-success",
+        ToastLevel.Warning => "alert-warning",
+        ToastLevel.Error => "alert-danger",
+        _ => "alert-info",
+    };
+
+    public void Dispose()
+    {
+        ToastService.Changed -= OnChanged;
+        Navigator.LocationChanged -= OnLocationChanged;
+    }
+}

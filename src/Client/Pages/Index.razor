@@ -2,9 +2,9 @@
 @page "/user/{UserName}"
 
 @inject IStringLocalizer<App> Localizer
-@inject ClocksService ClocksService
-@inject RegistrationsService RegistrationsService
-@inject ContentService ContentService
+@inject IClocksService ClocksService
+@inject IRegistrationsService RegistrationsService
+@inject IContentService ContentService
 @inject IToastService ToastService
 
 <h1>@string.Format(CultureInfo.CurrentCulture, Localizer["WelcomeUser"].Value, Registration?.UserName)</h1>

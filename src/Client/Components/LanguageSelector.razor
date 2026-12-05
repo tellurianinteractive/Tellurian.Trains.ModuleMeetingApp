@@ -4,7 +4,7 @@
 
 <div style="padding: 10px 0px 10px 0px">
     <h3>@Localizer["SelectLanguage"]:</h3>
-    <select class="form-control" @bind="Culture" style="width:300px; margin-left:10px;">
+    <select class="form-control" @bind="SelectedCulture" @bind:after="SaveCultureAsync" style="width:300px; margin-left:10px;">
         <option value="">@Localizer["Default"]</option>
         @foreach (var culture in LanguageUtility.Cultures)
         {
@@ -13,28 +13,19 @@
     </select>
 </div>
 @code {
-    CultureInfo? Culture
+    string SelectedCulture = CultureInfo.CurrentCulture.Name;
+
+    async Task SaveCultureAsync()
     {
-        get => CultureInfo.CurrentCulture;
-        set
+        if (!string.IsNullOrEmpty(SelectedCulture) && SelectedCulture == CultureInfo.CurrentCulture.Name) return;
+        try
         {
-            var js = (IJSInProcessRuntime)JSRuntime;
-            try
-            {
-                if (value is null || string.IsNullOrEmpty(value.Name))
-                {
-                    js.InvokeVoid("preferredLanguage.set", "");
-                }
-                else if (CultureInfo.CurrentCulture != value)
-                {
-                    js.InvokeVoid("preferredLanguage.set", value.Name);
-                }
-            }
-            catch (JSException)
-            {
-                return; // The language preference could not be stored, so reloading would not change language.
-            }
-            Navigator.NavigateTo(Navigator.Uri, forceLoad: true);
+            await JSRuntime.InvokeVoidAsync(BrowserStorage.SetItem, BrowserStorage.LanguageKey, SelectedCulture);
         }
+        catch (JSException)
+        {
+            return; // The language preference could not be stored, so reloading would not change language.
+        }
+        Navigator.NavigateTo(Navigator.Uri, forceLoad: true);
     }
 }

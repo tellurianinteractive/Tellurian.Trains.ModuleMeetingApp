@@ -15,6 +15,12 @@ public class ClockStatus
     /// </summary>
     public string Weekday { get; set; } = string.Empty;
     /// <summary>
+    /// Number of the game's session or day: the <see cref="Weekday"/> counted from the clock's start weekday, so 1 on
+    /// the start weekday and one more after each midnight. 0 when the clock has no weekdays (days are not used, so no
+    /// session number can be determined) or runs in realtime.
+    /// </summary>
+    public int Session { get; set; }
+    /// <summary>
     /// Current time to display. The type of time is dependent of <see cref="IsRealtime"/>.
     /// </summary>
     public string Time { get; set; } = string.Empty;
@@ -81,7 +87,7 @@ public class ClockStatus
     /// <summary>
     /// True if clock is stopped at a preset fast time.
     /// </summary>
-    public bool IsBreak { get; set; } = false;
+    public bool IsBreak { get; set; }
     /// <summary>
     /// Name of user or station that have stopped the game time.
     /// </summary>

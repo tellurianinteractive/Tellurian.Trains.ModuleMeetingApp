@@ -1,0 +1,201 @@
+Server Sent Events (SSE) for the fast clock
+============================================
+
+Purpose
+-------
+The server pushes clock changes to clients instead of clients polling.
+- GET /api/clocks/{clock}/Time and ClockStatus stay unchanged for older clients.
+- All existing write endpoints work exactly as today, with unchanged routes, verbs, parameters,
+  authorization and responses:
+    PUT  /api/clocks/{clock}/start
+    PUT  /api/clocks/{clock}/stop
+    PUT  /api/clocks/{clock}/user
+    PUT  /api/clocks/{clock}/settings
+    POST /api/clocks/create
+  SSE is only an additional way to receive changes. A change made through any of these endpoints,
+  by any client (old or new), is pushed as events to all SSE subscribers of that clock.
+- The client in this app uses SSE only for receiving clock data, and keeps using the endpoints above.
+- Event records are added to the Contract package, together with an SseParser based client helper
+  (System.Net.ServerSentEvents). The package targets net11.0 only (netstandard2.1 and net10.0 are dropped).
+- JSON serialization of the events is AOT friendly: a source generated JsonSerializerContext, and the
+  JSON shape (enums as names, numbers as JSON numbers) is set by attributes on the event types.
+- JSON schemas of the event data are included in the OpenAPI document (fastclock-openapi.json, attached
+  to each GitHub release), so clients in any language can generate types. Each schema description starts
+  with its SSE event name.
+
+
+Endpoint and wire format
+------------------------
+GET /api/clocks/{clock}/events?user={userName}&clientVersion={version}
+Accept: text/event-stream
+
+- Unknown clock: 404 before the stream starts. The client shows "Waiting for better times!".
+- Each message is an SSE "event:" name and a "data:" line with camelCase JSON.
+- Enums are sent as strings, using the existing enum names (PauseReason, StopReason, Weekday),
+  same as ClockStatus today, including spellings like CoffeBreak.
+- The same names and translations are used: the enum names are the resource keys in
+  src/Client/Resources/App*.resx, so clients translate reasons and weekdays exactly as today
+  (localizer[reason]) and no new translations are needed. No new reason names are introduced,
+  and the values are the same as today: a pause without reason is NoReason, and a stop by an
+  administrator through settings has no stoppedBy and stopReason SelectStopReason.
+- The server sends "retry: 5000" once at the start (reconnect delay used by EventSource).
+- Fast times are "HH:mm" strings. Minutes are enough: the client works like a real station clock,
+  where the second hand starts to move at each minute pulse.
+- Real times are ISO 8601 with the clock's UTC offset, e.g. "2026-12-05T12:30:00+01:00".
+- No "id:" fields and no replay. Every connect gets a full snapshot, and a missed time event
+  is corrected by the next one.
+
+
+Shared shape
+------------
+A point in game time:
+
+    public record GameTime(int Session, Weekday Weekday, string Time);   // Time = "HH:mm"
+
+- Session 0: the clock has no weekdays.
+- Otherwise Session counts 1, 2, 3... from the start weekday, with no upper limit,
+  and Weekday names the actual day.
+
+
+Events
+------
+
+1. connected
+   Always the first event on a connection.
+
+    { "clockName": "Demo", "serverVersion": "4.0.0", "hostAddress": "192.168.1.10", "heartbeatSeconds": 20 }
+
+   heartbeatSeconds is the longest time between two events: a heartbeat is sent when nothing else was.
+
+2. configuration
+   How the session is set up. Sent in the snapshot and after every settings change.
+
+    {
+      "isRealtime": false,
+      "speed": 6.0,
+      "start":   { "session": 1, "weekday": "Monday", "time": "06:00" },
+      "end":     { "session": 1, "weekday": "Monday", "time": "18:00" },
+      "breakAt": { "session": 1, "weekday": "Monday", "time": "12:00" },
+      "scheduledPause": { "at": "2026-12-05T12:30:00+01:00", "reason": "Lunch", "expectedResume": "2026-12-05T13:30:00+01:00" },
+      "realEndTime": "2026-12-05T15:10:00+01:00",
+      "showRealTimeWhenPaused": true
+    }
+
+   - Optional (null): breakAt, scheduledPause, scheduledPause.expectedResume, realEndTime.
+   - A session longer than 24 hours has an end with a higher session number than start.
+   - realEndTime is computed by the server, including pause and break, so clients do not repeat that logic.
+     It is rounded to whole minutes. While the clock is stopped the forecast moves, so the configuration
+     is also resent when realEndTime has moved 2 minutes or more since it was last sent.
+
+3. state
+   What the clock is doing now. One value, so contradictory combinations cannot happen.
+
+    { "state": "Stopped", "stoppedBy": "Station Munkeröd", "stopReason": "Derailment" }
+
+   state       When                                                Fields set
+   ----------  --------------------------------------------------  ------------------------------------------
+   NotStarted  Configured but never started (today's !IsElapsed)    none
+   Running     Game time is running. Realtime clocks always are.    none
+   Stopped     Stopped by a user or an administrator               stoppedBy?, stopReason
+                                                                   (no stoppedBy and stopReason SelectStopReason
+                                                                   when stopped through settings)
+   Paused      The scheduled real time pause is reached             pauseReason, expectedResume?
+   Break       The preset game time breakAt is reached             breakAt
+   Completed   Game time reached end                               none
+
+    public record ClockStateEvent(ClockState State, string? StoppedBy, StopReason? StopReason,
+        PauseReason? PauseReason, DateTimeOffset? ExpectedResume, GameTime? BreakAt);
+
+4. time
+
+    { "kind": "Game", "time": { "session": 1, "weekday": "Monday", "time": "09:41" } }
+
+   - kind is Game or Real.
+   - Game: sent at every fast minute while state is Running. The server measures real time with a monotonic
+     clock in 100 ms steps, so the event comes within about 0.1 s of the exact fast minute, without drift.
+     A second hand can rely on this; see SecondHand in the Contract package.
+   - Real: sent every real minute in realtime mode, or when Paused and showRealTimeWhenPaused is set.
+     Session is then 0 and Weekday is the actual weekday.
+   - Also sent when an administrator changes the elapsed time.
+
+5. message
+
+    { "text": "Fika in the club room at 15:00" }
+
+   An empty text clears the message.
+
+6. heartbeat
+
+    { "serverTime": "2026-12-05T10:12:20+01:00" }
+
+   - Sent when no other event has been sent for heartbeatSeconds.
+   - A real event, not an SSE comment, because neither EventSource nor SseParser passes comments to the client.
+   - Also keeps the connection open through Azure's idle timeout (about 230 s) and proxies.
+
+
+Sending rules
+-------------
+After the snapshot on connect, an event is sent only when its data has changed since it was last sent,
+in the order configuration, state, message, time. The server checks at once when the clock notifies a
+change (fast minute, start, stop, pause, break, completion, settings saved) and also every 250 ms, which
+finds real time minutes.
+
+Trigger                                  Events that typically change
+---------------------------------------  ----------------------------------------------------
+Connect                                  connected, configuration, state, message, time
+Fast or real minute ticks                time
+Start or stop                            state (and time when it changes)
+Pause, break or completion reached       state, then time if it switches to real time
+Administrator saves settings             what the settings changed, of configuration, state, message, time
+Forecasted real end moved 2+ minutes     configuration
+No other event for heartbeatSeconds      heartbeat
+
+A client should treat each event as the current value, not as a change to apply: every event carries
+its whole data, so a client needs no rules about which setting affects which value.
+
+
+Mapping from ClockStatus
+------------------------
+- connected:     Name, ServerVersionNumber, HostAddress
+- configuration: Speed, Duration, FastEndTime, RealEndTime, PauseTime, ExpectedResumeTimeAfterPause
+- state:         IsRunning, IsPaused, IsBreak, IsCompleted, IsElapsed, StoppedByUser, StoppingReason, PauseReason
+- time:          Time, Weekday, Session, IsRealtime
+- message:       Message
+- Dropped:       IsFastTime (derived), IsUnavailable (the client works it out itself)
+
+
+Server behaviour
+----------------
+- Users: a user is registered when the stream opens and marked gone when it closes
+  (replaces LastUsedTime updates from polling).
+- An open stream counts as access, so idle clock cleanup does not remove a watched clock.
+  If a clock is removed anyway, the server closes the stream; the reconnect gets 404.
+- The SSE endpoint must not go through response compression or buffering.
+- ClockServer.OnUpdate (raised every fast minute and after settings changes) is the hook for
+  publishing events, through one channel per connected subscriber.
+
+
+Client behaviour
+----------------
+- Cannot connect, or gets 404: same as today, "Waiting for better times!", and retry.
+- Two missed heartbeats: treat the connection as lost and reconnect.
+- On reconnect the snapshot rebuilds all client state; nothing is merged with old data.
+- When the page becomes visible again (e.g. iPhone app brought back from background), reconnect at once.
+- Blazor WASM: HttpClient with SetBrowserResponseStreamingEnabled(true) and SseParser.
+- Self-hosting over plain HTTP/1.1: browsers allow about 6 connections per origin,
+  so more than 6 clock tabs in one browser will stall. Not an issue over HTTP/2 (Azure).
+
+Finding a local server (mDNS)
+-----------------------------
+A clock server on a local network advertises itself with mDNS (DNS-SD), so devices can find it
+without entering an address. Off on Azure App Service; locally set by "ServiceDiscovery" in appsettings.json.
+
+- Service type: _fastclock._tcp
+- Instance name: "Fastclock on {computer name}", or ServiceDiscovery:InstanceName. Unique on the network.
+- TXT record:
+    path     API base path, /api/clocks
+    scheme   http or https (http is advertised when the server listens on both)
+    version  server version, for example 4.0.0
+- A device connects to {scheme}://{address}:{port}{path}, for example .../available or .../{clock}/events.
+- A device should look again after every WiFi (re)connect, not reuse an address found on another network.
+- Browsers cannot use mDNS discovery; people use the QR code instead.

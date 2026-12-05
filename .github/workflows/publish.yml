@@ -1,16 +1,19 @@
 name: Publish
 
-# Publishes a release when a version tag (v1.2.3) is pushed:
-# - NuGet package Tellurian.Trains.MeetingApp.Contracts (trusted publishing)
-# - Azure web app fastclock (OpenID Connect)
-# - GitHub release with platform specific server apps and the OpenAPI document
+# Every push and pull request builds and tests. A push to master releases the <Version> in Directory.Build.props
+# when it is not released yet:
+# - NuGet package Tellurian.Trains.MeetingApp.Contracts, when that version is not on nuget.org.
+#   Trusted publishing policy on nuget.org: owner tellurian, repository Tellurian.Trains.ModuleMeetingApp,
+#   workflow file publish.yml. Do not rename this file.
+# - Azure web app fastclock (OpenID Connect), platform specific server apps and the OpenAPI document,
+#   when the tag v<Version> does not exist. The tag and the GitHub release are created here, after a
+#   successful deployment, with that version's section of RELEASENOTES.md.
 # NuGet and Azure can also be published manually from the Actions tab.
-# The file name publish.yml is registered in the nuget.org trusted publishing policy; do not rename it.
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [master]
+  pull_request:
   workflow_dispatch:
     inputs:
       nuget:
@@ -25,46 +28,102 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 env:
-  DOTNET_VERSION: '11.0.x'
+  PACKAGE_ID: tellurian.trains.meetingapp.contracts
+  WEB_APP_URL: https://fastclock.azurewebsites.net
 
 jobs:
-  version:
+  decide:
+    name: Decide whether to publish
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.version.outputs.version }}
+      version: ${{ steps.decide.outputs.version }}
+      publish-nuget: ${{ steps.decide.outputs.publish-nuget }}
+      deploy-azure: ${{ steps.decide.outputs.deploy-azure }}
+      release-app: ${{ steps.decide.outputs.release-app }}
+      prerelease: ${{ steps.decide.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - name: Read version
-        id: version
+      - name: Decide whether to publish and deploy
+        id: decide
+        env:
+          ON_MASTER: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+          INPUT_NUGET: ${{ inputs.nuget == true }}
+          INPUT_AZURE: ${{ inputs.azure == true }}
         run: |
           version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "Version: $version"
-
-      - name: Verify tag matches version
-        if: github.ref_type == 'tag'
-        run: |
-          if [ "${GITHUB_REF_NAME}" != "v${{ steps.version.outputs.version }}" ]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} does not match version ${{ steps.version.outputs.version }} in Directory.Build.props."
+          if [ -z "$version" ]; then
+            echo "::error::No <Version> in Directory.Build.props."
             exit 1
           fi
+          lower=$(echo "$version" | tr '[:upper:]' '[:lower:]')
+
+          nuget_released=false
+          if curl -sf -o /dev/null "https://api.nuget.org/v3-flatcontainer/$PACKAGE_ID/$lower/$PACKAGE_ID.nuspec"; then nuget_released=true; fi
+          app_released=false
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then app_released=true; fi
+
+          publish_nuget=false
+          release_app=false
+          if [ "$ON_MASTER" = true ] && [ "$nuget_released" = false ]; then publish_nuget=true; fi
+          if [ "$ON_MASTER" = true ] && [ "$app_released" = false ]; then release_app=true; fi
+          if [ "$INPUT_NUGET" = true ]; then publish_nuget=true; fi
+          deploy_azure=$release_app
+          if [ "$INPUT_AZURE" = true ]; then deploy_azure=true; fi
+
+          prerelease=false
+          case "$version" in 0.*|*-*) prerelease=true ;; esac
+
+          {
+            echo "version=$version"
+            echo "publish-nuget=$publish_nuget"
+            echo "deploy-azure=$deploy_azure"
+            echo "release-app=$release_app"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+          echo "Version $version: NuGet released $nuget_released, app released $app_released."
+          echo "Publish NuGet: $publish_nuget. Deploy Azure: $deploy_azure. Release app: $release_app."
+
+  test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore workloads
+        run: dotnet workload restore --project src/Server/App.Server.csproj
+
+      - name: Build
+        run: dotnet build "Module Meeting App.slnx" -c Release -p:ContinuousIntegrationBuild=true
+
+      - name: Test
+        run: dotnet test --project src/Clock.Tests/Clock.Tests.csproj -c Release --no-build
 
   nuget:
-    needs: version
-    if: github.ref_type == 'tag' || inputs.nuget
+    name: Publish NuGet package
+    needs: [decide, test]
+    if: needs.decide.outputs.publish-nuget == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
+          global-json-file: global.json
 
       - name: Pack
         run: >
@@ -81,15 +140,21 @@ jobs:
           user: tellurian
 
       - name: Push
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: >
           dotnet nuget push "nupkgs/*.nupkg"
-          --api-key ${{ steps.login.outputs.NUGET_API_KEY }}
+          --api-key "$NUGET_API_KEY"
           --source https://api.nuget.org/v3/index.json
           --skip-duplicate
 
+      - name: Summary
+        run: echo "Published [$PACKAGE_ID ${{ needs.decide.outputs.version }}](https://www.nuget.org/packages/$PACKAGE_ID/${{ needs.decide.outputs.version }})" >> "$GITHUB_STEP_SUMMARY"
+
   azure:
-    needs: version
-    if: github.ref_type == 'tag' || inputs.azure
+    name: Deploy to Azure
+    needs: [decide, test]
+    if: needs.decide.outputs.deploy-azure == 'true'
     runs-on: ubuntu-latest
     environment:
       name: production
@@ -98,12 +163,12 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
+          global-json-file: global.json
 
       - name: Restore workloads
         run: dotnet workload restore --project src/Server/App.Server.csproj
@@ -116,7 +181,7 @@ jobs:
           -p:OpenApiGenerateDocuments=false
 
       - name: Azure login
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -128,26 +193,38 @@ jobs:
           app-name: fastclock
           package: publish
 
+      - name: Verify deployment
+        env:
+          VERSION: ${{ needs.decide.outputs.version }}
+        run: |
+          expected=$(echo "$VERSION" | cut -d. -f1,2)
+          for attempt in $(seq 1 20); do
+            actual=$(curl -sf "$WEB_APP_URL/api/clocks/version" | tr -d '"' || true)
+            if [ "$actual" = "$expected" ]; then
+              echo "The web app runs version $actual."
+              exit 0
+            fi
+            echo "Attempt $attempt: the web app reports '$actual', expected '$expected'."
+            sleep 15
+          done
+          echo "::error::The web app does not report version $expected."
+          exit 1
+
   build:
-    needs: version
-    if: github.ref_type == 'tag'
+    name: Build server app
+    needs: [decide, test]
+    if: needs.decide.outputs.release-app == 'true'
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        include:
-          - rid: linux-arm
-          - rid: linux-arm64
-          - rid: osx-x64
-          - rid: win-arm64
-          - rid: win-x64
-
+        rid: [linux-arm, linux-arm64, osx-x64, win-arm64, win-x64]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
+          global-json-file: global.json
 
       - name: Restore workloads
         run: dotnet workload restore --project src/Server/App.Server.csproj
@@ -160,22 +237,24 @@ jobs:
           -p:OpenApiGenerateDocuments=false
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: fastclock-${{ matrix.rid }}
-          path: src/Server/bin/Release/net11.0/${{ matrix.rid }}/fastclock-${{ matrix.rid }}.zip
+          path: src/Server/bin/Release/*/${{ matrix.rid }}/fastclock-${{ matrix.rid }}.zip
+          if-no-files-found: error
 
   openapi:
-    needs: version
-    if: github.ref_type == 'tag'
+    name: Generate OpenAPI document
+    needs: [decide, test]
+    if: needs.decide.outputs.release-app == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
+          global-json-file: global.json
 
       - name: Restore workloads
         run: dotnet workload restore --project src/Server/App.Server.csproj
@@ -187,27 +266,53 @@ jobs:
           -p:OpenApiDocumentsDirectory=${{ github.workspace }}/openapi
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: openapi
           path: openapi/fastclock-openapi.json
+          if-no-files-found: error
 
   release:
-    needs: [build, openapi]
-    if: github.ref_type == 'tag'
+    name: Create GitHub release
+    needs: [decide, azure, build, openapi]
+    if: needs.decide.outputs.release-app == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+
       - name: Download all artifacts
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           path: artifacts
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          files: |
-            artifacts/**/*.zip
+      - name: Release notes of this version
+        env:
+          VERSION: ${{ needs.decide.outputs.version }}
+        run: |
+          awk -v heading="### Release $VERSION" '
+            $0 == heading { found = 1; next }
+            /^#+ Release / { if (found) exit }
+            found { print }
+          ' RELEASENOTES.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            echo "::error::RELEASENOTES.md has no section '### Release $VERSION'."
+            exit 1
+          fi
+
+      - name: Create tag and release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.decide.outputs.version }}
+          PRERELEASE: ${{ needs.decide.outputs.prerelease }}
+        run: |
+          prerelease_flag=""
+          if [ "$PRERELEASE" = true ]; then prerelease_flag="--prerelease"; fi
+          gh release create "v$VERSION" \
+            --target "$GITHUB_SHA" \
+            --title "Release $VERSION" \
+            --notes-file release-notes.md \
+            $prerelease_flag \
+            artifacts/fastclock-*/*.zip \
             artifacts/openapi/fastclock-openapi.json

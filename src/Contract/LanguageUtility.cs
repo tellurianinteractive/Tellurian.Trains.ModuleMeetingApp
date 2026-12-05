@@ -1,6 +1,6 @@
 ﻿namespace Tellurian.Trains.MeetingApp.Contracts;
 
-public class LanguageUtility
+public sealed class LanguageUtility
 {
     public static IEnumerable<CultureInfo> Cultures => SupportedCultures;
 
@@ -22,6 +22,6 @@ public class LanguageUtility
         new CultureInfo("sv"),
     ];
 
-    public static string[] Languages => SupportedCultures.Select(c => c.TwoLetterISOLanguageName).ToArray();
+    public static IReadOnlyList<string> Languages => [.. SupportedCultures.Select(c => c.TwoLetterISOLanguageName)];
     public static readonly string DefaultLanguage = SupportedCultures[0].TwoLetterISOLanguageName;
 }

@@ -19,6 +19,31 @@ In your brower settings, create an exception for clearing data on exit for the w
 This will keep your clock settings including your username and selected clock name.
 
 ## Releases
+### Release 4.0.0
+Release date: 2026-12-05
+
+Features:
+- **Instant updates**: the clock no longer asks the server for the time every two seconds. The server sends each change as it happens (Server Sent Events), so all clocks change minute at the same moment, and starting, stopping and messages show at once.
+- **Precise fast minutes**: the server measures real time continuously, so every fast minute has the same length (for example 10.9 seconds at speed 5.5), instead of alternating between 10 and 11 seconds.
+- **Second hand** works like a station clock: it sweeps the 60 seconds and waits half a second at 12 for the next minute.
+- **Reconnects automatically** when the connection is lost, and at once when a phone app returns from the background.
+- **Local servers can be found automatically** on the network by devices that support mDNS (service type `_fastclock._tcp`). This is on by default for local servers and can be turned off in *appsettings.json* (`ServiceDiscovery`). It is never on in the Azure web app.
+
+Fixes:
+- **Client version** sent by clients of earlier Contract packages is now recorded, and a request without client version no longer clears a known version.
+- **Break** is cleared when the clock is started again after a break.
+- **Server version** is reported as the release version.
+- **Generated passwords** for new clocks use a secure random source, and can contain every character of the set.
+- **Analogue clock** adapts its size when the window is resized or the phone is turned.
+
+API and Open API:
+- **Breaking:** the NuGet package *Tellurian.Trains.MeetingApp.Contracts* targets .NET 11 only; .NET Standard 2.1 and .NET 10 are no longer supported.
+- **New event stream** `GET /api/clocks/{clock}/events` with the events `connected`, `configuration`, `state`, `time`, `message` and `heartbeat`. The Open API document describes the stream and has a JSON schema for each event.
+- **New in the NuGet package:** `SecondHand` gives the timing of a station clock second hand. `IClockEventsClient` (registered with `AddClockEventsClient()`) reads the event stream, the event records describe the data, and `ClockStatusBuilder` builds a `ClockStatus` from the events for clients moving from polling.
+- **JSON serialization** in the NuGet package is source generated, so it works with trimming and native AOT.
+- **Breaking:** the services in the NuGet package are used through interfaces and registered with extension methods: `IClocksService` (`AddClocksService()`, also registering `IClockService` and `IClockAdministratorService`) and `IContentService` (`AddContentService()`). All their methods take an optional `CancellationToken`. `ErrorMessage.Messages` is an `IReadOnlyList<string>`, and the `HttpResponseMessage` extensions are in `HttpResponseMessageExtensions`.
+- **Polling** with `GET /api/clocks/{clock}/Time` works as before for existing clients, and also accepts the client version as `clientVersion`, the documented name.
+
 ### Release 3.9.0
 Release date: 2026-11-25
 

@@ -1,6 +1,4 @@
-﻿using Tellurian.Trains.MeetingApp.Contracts.Models;
-
-namespace Tellurian.Trains.MeetingApp.Clocks;
+﻿namespace Tellurian.Trains.MeetingApp.Clocks;
 
 /// <summary>
 /// Data for presentation of clock time and status.
@@ -16,6 +14,11 @@ public record Status
     /// Name of game weekday or empty.
     /// </summary>
     public Weekday Weekday { get; init; } = Weekday.NoDay;
+    /// <summary>
+    /// Number of the game's session or day: 1 on the start weekday, one more after each midnight.
+    /// 0 when the clock has no weekdays (days are not used) or runs in realtime.
+    /// </summary>
+    public int Session { get; init; }
     /// <summary>
     /// Current time to display. The type of time is dependent of <see cref="IsRealtime"/>.
     /// </summary>
