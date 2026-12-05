@@ -1,17 +1,17 @@
 ﻿namespace Tellurian.Trains.MeetingApp.Clocks;
 
-public class User(IPAddress ipAddress, string? userName, string? clientVersion = null) : IEquatable<User>
+public sealed class User(IPAddress ipAddress, string? userName, string? clientVersion, DateTimeOffset lastUsedTime) : IEquatable<User>
 {
     public IPAddress IPAddress { get; } = ipAddress;
     public string? UserName { get; private set; } = userName;
     public string? ClientVersion { get; private set; } = clientVersion;
-    public DateTimeOffset LastUsedTime { get; private set; } = DateTimeOffset.Now;
+    public DateTimeOffset LastUsedTime { get; private set; } = lastUsedTime;
     /// <summary>
     /// Records a new request from the user. A request without client version keeps the known client version.
     /// </summary>
-    public void Update(string? userName, string? clientVersion = null)
+    public void Update(string? userName, string? clientVersion, DateTimeOffset lastUsedTime)
     {
-        LastUsedTime = DateTimeOffset.Now;
+        LastUsedTime = lastUsedTime;
         UserName = userName;
         if (!string.IsNullOrWhiteSpace(clientVersion)) ClientVersion = clientVersion;
     }

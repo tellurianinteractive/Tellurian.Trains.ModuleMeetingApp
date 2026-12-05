@@ -11,7 +11,7 @@ internal static class ClockServerEventExtensions
     {
         public ClockEventSnapshot AsEventSnapshot()
         {
-            var now = me.TimeProvider.UtcNow.ToOffset(me.UtcOffset);
+            var now = me.UtcNow.ToOffset(me.UtcOffset);
             return new(
                 me.AsConfigurationEvent(now),
                 me.AsStateEvent(),

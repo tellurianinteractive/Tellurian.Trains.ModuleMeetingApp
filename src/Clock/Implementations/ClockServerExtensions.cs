@@ -39,7 +39,6 @@ internal static class ClockServerExtensions
             Speed = me.Speed,
             StartTime = me.StartTime,
             StartWeekday = me.StartWeekday,
-            TimeZoneOffset = me.UtcOffset,
             UserPassword = me.UserPassword
         };
 

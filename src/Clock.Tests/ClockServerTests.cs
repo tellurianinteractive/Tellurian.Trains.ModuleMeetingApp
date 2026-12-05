@@ -6,30 +6,32 @@ namespace Tellurian.Trains.MeetingApp.Clocks.Tests;
 public class ClockServerTests
 {
     readonly IOptions<ClockServerOptions> Options = Microsoft.Extensions.Options.Options.Create(new ClockServerOptions());
+    private static readonly DateTimeOffset Now = new(2022, 12, 1, 12, 0, 0, TimeSpan.Zero);
 
     [TestMethod]
     public void AddsNewUser()
     {
-        using var target = new ClockServer(Options, new TestTimeProvider(), new NullLogger<ClockServer>());
+        using var target = new ClockServer(Options, new TestTimeProvider { TestTime = Now }, new NullLogger<ClockServer>());
         target.UpdateUser(IPAddress.Parse("192.168.1.2"), "Stefan", "1.2.3");
         var user = target.ClockUsers.Single(cu => cu.UserName == "Stefan");
         Assert.AreEqual("Stefan", user.UserName);
         Assert.AreEqual("192.168.1.2", user.IPAddress.ToString());
         Assert.AreEqual("1.2.3", user.ClientVersion);
-        Assert.IsLessThan(TimeSpan.FromSeconds(1), DateTime.Now - user.LastUsedTime);
+        Assert.AreEqual(Now, user.LastUsedTime);
     }
 
 
     [TestMethod]
-    public async Task UpdatesUser()
+    public void UpdatesUser()
     {
-        using var target = new ClockServer(Options, new TestTimeProvider(), new NullLogger<ClockServer>());
+        var time = new TestTimeProvider { TestTime = Now };
+        using var target = new ClockServer(Options, time, new NullLogger<ClockServer>());
         target.UpdateUser(IPAddress.Parse("192.168.1.2"), "Stefan", "1.2.3");
-        await Task.Delay(1, TestContext.CancellationToken);
+        time.TestTime = Now.AddMinutes(1);
         target.UpdateUser(IPAddress.Parse("192.168.1.2"), "Stefan", "1.2.3");
         Assert.HasCount(1, target.ClockUsers);
         var user = target.ClockUsers.Single(cu => cu.UserName == "Stefan");
-        Assert.IsLessThan(TimeSpan.FromSeconds(1), DateTime.Now - user.LastUsedTime);
+        Assert.AreEqual(Now.AddMinutes(1), user.LastUsedTime);
     }
 
     [TestMethod]
@@ -57,15 +59,29 @@ public class ClockServerTests
     }
 
     [TestMethod]
-    public async Task UpdatesUnknownUser()
+    public void UpdatesUnknownUser()
     {
-        using var target = new ClockServer(Options, new TestTimeProvider(), new NullLogger<ClockServer>());
+        var time = new TestTimeProvider { TestTime = Now };
+        using var target = new ClockServer(Options, time, new NullLogger<ClockServer>());
         target.UpdateUser(IPAddress.Parse("192.168.1.2"), ClockSettings.UnknownUserName, "1.2.3");
-        await Task.Delay(1, TestContext.CancellationToken);
+        time.TestTime = Now.AddMinutes(1);
         target.UpdateUser(IPAddress.Parse("192.168.1.2"), "Stefan", "1.2.3");
         Assert.HasCount(1, target.ClockUsers);
         var user = target.ClockUsers.Single(cu => cu.UserName == "Stefan");
-        Assert.IsLessThan(TimeSpan.FromSeconds(1), DateTime.Now - user.LastUsedTime);
+        Assert.AreEqual(Now.AddMinutes(1), user.LastUsedTime);
+    }
+
+    [TestMethod]
+    public void InactiveUsersAreRemovedAfterAnHour()
+    {
+        var time = new TestTimeProvider { TestTime = Now };
+        using var target = new ClockServer(Options, time, new NullLogger<ClockServer>());
+        target.UpdateUser(IPAddress.Parse("192.168.1.2"), "Stefan", "1.2.3");
+
+        time.TestTime = Now.AddMinutes(61);
+        target.RemoveInactiveUsers(TimeSpan.FromMinutes(60));
+
+        Assert.IsEmpty(target.ClockUsers);
     }
 
     [TestMethod]
@@ -117,5 +133,4 @@ public class ClockServerTests
         Assert.AreEqual( new TimeSpan(4, 15, 40, 0), target.RealEndAndDayTimeWithPause);
     }
 
-    public TestContext TestContext { get; set; } = null!;
 }

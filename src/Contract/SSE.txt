@@ -111,7 +111,9 @@ Events
     { "kind": "Game", "time": { "session": 1, "weekday": "Monday", "time": "09:41" } }
 
    - kind is Game or Real.
-   - Game: sent at every fast minute while state is Running.
+   - Game: sent at every fast minute while state is Running. The server measures real time with a monotonic
+     clock in 100 ms steps, so the event comes within about 0.1 s of the exact fast minute, without drift.
+     A second hand can rely on this; see SecondHand in the Contract package.
    - Real: sent every real minute in realtime mode, or when Paused and showRealTimeWhenPaused is set.
      Session is then 0 and Weekday is the actual weekday.
    - Also sent when an administrator changes the elapsed time.
@@ -135,7 +137,7 @@ Sending rules
 -------------
 After the snapshot on connect, an event is sent only when its data has changed since it was last sent,
 in the order configuration, state, message, time. The server checks at once when the clock notifies a
-change (fast minute, start, stop, pause, break, completion, settings saved) and also every second, which
+change (fast minute, start, stop, pause, break, completion, settings saved) and also every 250 ms, which
 finds real time minutes.
 
 Trigger                                  Events that typically change

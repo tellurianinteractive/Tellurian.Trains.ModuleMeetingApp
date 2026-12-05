@@ -76,7 +76,7 @@ Base: `/api/clocks`
 ### Key Interfaces
 
 - `IClock` (Clock/): Core clock behavior - time, state, users
-- `ITimeProvider` (Clock/): Time abstraction for testing
+- `TimeProvider` (.NET): all clock time comes from it. `ClockServer` advances fast time every 100 ms by the measured real time × speed, so fast minutes are precise and do not drift
 - `IClockService`, `IClockAdministratorService` (Contract/): Client service contracts
 
 ## Code Style
@@ -104,7 +104,7 @@ Add translations by creating/editing `App.{culture}.resx` files. Supported cultu
 ## Testing
 
 MSTest (`MSTest.Sdk`, Microsoft.Testing.Platform) with method-level parallel execution, set in `Clock.Tests/_AssemblySettings.cs`. Test helpers in `Clock.Tests/Helpers/`:
-- `TestTimeProvider` - Mock time for deterministic tests
+- `TestTimeProvider` - a `TimeProvider` whose time the test sets; its timers never fire, so tests call `ClockServer.OnTimer()` or `Tick()` (one real second)
 
 Tests cover clock server functionality, JSON serialization, and settings management.
 

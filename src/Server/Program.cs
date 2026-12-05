@@ -6,7 +6,7 @@ builder.Services.AddMvc();
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
 builder.Services.Configure<ClockServerOptions>(builder.Configuration.GetSection(nameof(ClockServerOptions)));
-builder.Services.AddSingleton<ITimeProvider, SystemTimeProvider>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<LanguageUtility>();
 builder.Services.AddSingleton<ClockServers>();
 builder.Services.Configure<ServiceDiscoveryOptions>(builder.Configuration.GetSection(ServiceDiscoveryOptions.SectionName));
