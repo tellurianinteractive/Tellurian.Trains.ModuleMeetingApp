@@ -1,4 +1,7 @@
-﻿<div style="@ClockHeightStyle">
+﻿@inject TimeProvider Time
+@implements IDisposable
+
+<div style="@ClockHeightStyle">
     <svg xmlns="http://www.w3.org/2000/svg"
          xmlns:xlink="http://www.w3.org/1999/xlink"
          viewBox="-1100 -1100 2200 2200" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
@@ -108,54 +111,55 @@
     string MinuteRotate(double minutes) => (minutes * 6.0).ToString("F1", CultureInfo.InvariantCulture);
     string SecondRotate(double seconds) => ((seconds) * 6.0).ToString("F1", CultureInfo.InvariantCulture);
 
-    #region Moving Second Hand
+    // Like a station clock, the second hand starts at each minute pulse (a new minute from the server), sweeps the
+    // 60 seconds slightly faster than a minute and waits at 12 for the next pulse. Positions follow the real time since
+    // the pulse, so delays in rendering do not add up.
+    string? PulseTime;
+    int Seconds;
+    CancellationTokenSource? Sweep;
 
-    double Hours = -1;
-    int Minutes;
-    double Seconds;
-    double ClockSpeed;
-
-    protected override async Task OnParametersSetAsync()
+    protected override void OnParametersSet()
     {
-        if (Status is null || !Status.IsRunning) return;
-        var hours = Status.Hours();
-        var minutes = Status.Minutes();
-        if (Math.Abs(Status.Speed - ClockSpeed) > 0.099)
+        if (Registration?.ShowSecondHand != true || Status is null || !Status.IsRunning)
         {
-            ClockSpeed = Status.Speed;
+            StopSweep();
+            PulseTime = null;
+            Seconds = 0;
+            return;
         }
-        if (hours == Hours && minutes == Minutes) return;
-        if (Seconds > 0) return;
-        ClockSpeed = Status.Speed;
-
-        if (Registration?.ShowSecondHand == true)
-        {
-            var tickDuration = TimeSpan.FromSeconds((1 / ClockSpeed) - 0.065);
-            for (var seconds = 0; seconds < 60; seconds++)
-            {
-                if (minutes == Status.Minutes())
-                {
-                    Seconds = seconds;
-                    if (Status?.IsRunning == true)
-                    {
-#pragma warning disable BL0012 // Required: renders each second hand position while this method keeps running.
-                        this.StateHasChanged();
-#pragma warning restore BL0012
-                        await Task.Delay(tickDuration);
-                    }
-                }
-                else
-                {
-                    //fps *= tick / TicksPerMinute; // autoadjust
-                    break;
-                }
-            }
-        }
-        Hours = hours;
-        Minutes = minutes;
+        if (Status.Time == PulseTime) return;
+        PulseTime = Status.Time;
+        StopSweep();
         Seconds = 0;
+        Sweep = new CancellationTokenSource();
+        _ = SweepAsync(Status.IsRealtime ? 1 : Status.Speed, Sweep.Token);
     }
 
-    #endregion
+    async Task SweepAsync(double speed, CancellationToken cancellationToken)
+    {
+        var pulse = Time.GetTimestamp();
+        try
+        {
+            for (var second = 1; second <= 60; second++)
+            {
+                var wait = SecondHand.TimeOf(second, speed) - Time.GetElapsedTime(pulse);
+                if (wait > TimeSpan.Zero) await Task.Delay(wait, Time, cancellationToken);
+                Seconds = SecondHand.Position(Time.GetElapsedTime(pulse), speed);
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // A new minute pulse, or the clock stopped.
+        }
+    }
 
+    void StopSweep()
+    {
+        Sweep?.Cancel();
+        Sweep?.Dispose();
+        Sweep = null;
+    }
+
+    public void Dispose() => StopSweep();
 }
