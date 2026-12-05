@@ -64,7 +64,8 @@ src/
 
 Base: `/api/clocks`
 
-- `GET /{clock}/Time` - Get clock status
+- `GET /{clock}/events` - Server Sent Events with time and status (used by the built-in client; see `src/Contract/SSE.txt`)
+- `GET /{clock}/Time` - Get clock status (polling, kept for older clients)
 - `PUT /{clock}/start` - Start clock (requires user registration)
 - `PUT /{clock}/stop/{reason}` - Stop clock with reason
 - `PUT /{clock}/user` - Register/update user
@@ -82,7 +83,7 @@ Base: `/api/clocks`
 Enforced via `.editorconfig`:
 - File-scoped namespaces
 - Expression-bodied members when single-line
-- Tabs = 4 spaces, CRLF line endings
+- Tabs = 4 spaces, LF line endings (`.gitattributes`)
 - Interfaces prefixed with `I`
 - PascalCase for types, properties, methods
 
@@ -105,3 +106,7 @@ MSTest framework with parallel execution. Test helpers in `Clock.Tests/Helpers/`
 - `TestTimeProvider` - Mock time for deterministic tests
 
 Tests cover clock server functionality, JSON serialization, and settings management.
+
+## Code Review
+
+Reviews and the definition of done follow the user-level `tellurian-review` skill, the strict baseline common to all Tellurian.Trains repos. Rules in this file add to it; where they contradict it, raise the conflict.

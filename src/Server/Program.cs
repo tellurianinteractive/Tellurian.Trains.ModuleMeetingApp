@@ -1,8 +1,5 @@
 ﻿using Microsoft.OpenApi;
 using System.Reflection;
-using Tellurian.Trains.MeetingApp.Clocks;
-using Tellurian.Trains.MeetingApp.Clocks.Implementations;
-using Tellurian.Trains.MeetingApp.Contracts;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,6 +10,10 @@ builder.Services.Configure<ClockServerOptions>(builder.Configuration.GetSection(
 builder.Services.AddSingleton<ITimeProvider, SystemTimeProvider>();
 builder.Services.AddSingleton<LanguageUtility>();
 builder.Services.AddSingleton<ClockServers>();
+builder.Services.Configure<ServiceDiscoveryOptions>(builder.Configuration.GetSection(ServiceDiscoveryOptions.SectionName));
+builder.Services.AddHostedService<MdnsAdvertiser>();
+// Source generated JSON metadata for the clock events, so the event stream serializes them without reflection.
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.TypeInfoResolverChain.Insert(0, ClockEventJsonContext.Default));
 builder.Services.AddOpenApi(options =>
 {
     // OpenAPI 3.1 is supported by more client generators and tools than 3.2.
@@ -36,6 +37,7 @@ builder.Services.AddOpenApi(options =>
         };
         return Task.CompletedTask;
     });
+    options.AddDocumentTransformer<ClockEventSchemasTransformer>();
 });
 
 var app = builder.Build();

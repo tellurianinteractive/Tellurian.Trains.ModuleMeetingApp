@@ -1,7 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-
-namespace Tellurian.Trains.MeetingApp.Clocks.Implementations
+﻿namespace Tellurian.Trains.MeetingApp.Clocks.Implementations
 {
     public class ClockServers
     {

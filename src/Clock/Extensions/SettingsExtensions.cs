@@ -1,8 +1,4 @@
-﻿using Tellurian.Trains.MeetingApp.Contracts;
-using Tellurian.Trains.MeetingApp.Contracts.Extensions;
-using Tellurian.Trains.MeetingApp.Contracts.Models;
-
-namespace Tellurian.Trains.MeetingApp.Clocks;
+﻿namespace Tellurian.Trains.MeetingApp.Clocks;
 
 public static class SettingsExtensions
 {

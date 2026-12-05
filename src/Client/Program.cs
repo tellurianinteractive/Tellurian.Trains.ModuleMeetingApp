@@ -23,6 +23,7 @@ builder.Services.AddBlazoredToast();
 builder.Services.AddScoped<ContentService>();
 builder.Services.AddScoped<RegistrationsService>();
 builder.Services.AddScoped<ClocksService>();
+builder.Services.AddClockEventsClient();
 builder.Services.AddSingleton<LanguageUtility>();
 builder.Services.AddSingleton<InteropService>();
 

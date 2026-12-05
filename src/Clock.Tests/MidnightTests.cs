@@ -1,7 +1,3 @@
-using Microsoft.Extensions.Logging.Abstractions;
-using Tellurian.Trains.MeetingApp.Clocks.Implementations;
-using Tellurian.Trains.MeetingApp.Contracts.Models;
-
 namespace Tellurian.Trains.MeetingApp.Clocks.Tests;
 
 [TestClass]
@@ -43,6 +39,34 @@ public class MidnightTests
         Assert.AreEqual(Weekday.Saturday, target.Status.Weekday);
         Assert.AreEqual("00:05", target.Status.AsApiContract().Time);
         Assert.AreEqual("Saturday", target.Status.AsApiContract().Weekday);
+    }
+
+    [TestMethod]
+    public void SessionAdvancesAtMidnight()
+    {
+        var target = CreateClock(new TimeSpan(23, 50, 0), Weekday.Friday);
+        TickMinutes(target, 9);
+        Assert.AreEqual(1, target.Status.AsApiContract().Session);
+        TickMinutes(target, 6);
+        Assert.AreEqual(2, target.Status.AsApiContract().Session);
+    }
+
+    [TestMethod]
+    public void SessionContinuesAfterSunday()
+    {
+        var target = CreateClock(new TimeSpan(23, 30, 0), Weekday.Sunday);
+        TickMinutes(target, 45);
+        Assert.AreEqual(Weekday.Monday, target.Status.Weekday);
+        Assert.AreEqual(2, target.Status.AsApiContract().Session);
+    }
+
+    [TestMethod]
+    public void WithoutWeekdaysNoSessionIsDetermined()
+    {
+        var target = CreateClock(new TimeSpan(23, 30, 0), Weekday.NoDay);
+        Assert.AreEqual(0, target.Status.AsApiContract().Session);
+        TickMinutes(target, 45);
+        Assert.AreEqual(0, target.Status.AsApiContract().Session);
     }
 
     [TestMethod]

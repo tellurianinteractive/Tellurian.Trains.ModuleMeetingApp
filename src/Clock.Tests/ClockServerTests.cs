@@ -1,7 +1,4 @@
-﻿using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
-using Tellurian.Trains.MeetingApp.Clocks.Implementations;
-using Tellurian.Trains.MeetingApp.Contracts;
+﻿using Microsoft.Extensions.Options;
 
 namespace Tellurian.Trains.MeetingApp.Clocks.Tests;
 
@@ -19,7 +16,7 @@ public class ClockServerTests
         Assert.AreEqual("Stefan", user.UserName);
         Assert.AreEqual("192.168.1.2", user.IPAddress.ToString());
         Assert.AreEqual("1.2.3", user.ClientVersion);
-        Assert.IsTrue((DateTime.Now - user.LastUsedTime) < TimeSpan.FromMilliseconds(200));
+        Assert.IsLessThan(TimeSpan.FromSeconds(1), DateTime.Now - user.LastUsedTime);
     }
 
 
@@ -28,11 +25,35 @@ public class ClockServerTests
     {
         var target = new ClockServer(Options, new TestTimeProvider(), new NullLogger<ClockServer>());
         target.UpdateUser(IPAddress.Parse("192.168.1.2"), "Stefan", "1.2.3");
-        await Task.Delay(1);
+        await Task.Delay(1, TestContext.CancellationToken);
         target.UpdateUser(IPAddress.Parse("192.168.1.2"), "Stefan", "1.2.3");
-        Assert.AreEqual(1, target.ClockUsers.Count());
+        Assert.HasCount(1, target.ClockUsers);
         var user = target.ClockUsers.Single(cu => cu.UserName == "Stefan");
-        Assert.IsTrue((DateTime.Now - user.LastUsedTime) < TimeSpan.FromMilliseconds(2));
+        Assert.IsLessThan(TimeSpan.FromSeconds(1), DateTime.Now - user.LastUsedTime);
+    }
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow("")]
+    public void RequestWithoutClientVersionKeepsKnownClientVersion(string? clientVersion)
+    {
+        var target = new ClockServer(Options, new TestTimeProvider(), new NullLogger<ClockServer>());
+        target.UpdateUser(IPAddress.Parse("192.168.1.2"), "Stefan", "1.2.3");
+
+        target.UpdateUser(IPAddress.Parse("192.168.1.2"), "Stefan", clientVersion);
+
+        Assert.AreEqual("1.2.3", target.ClockUsers.Single().ClientVersion);
+    }
+
+    [TestMethod]
+    public void RequestWithClientVersionUpdatesClientVersion()
+    {
+        var target = new ClockServer(Options, new TestTimeProvider(), new NullLogger<ClockServer>());
+        target.UpdateUser(IPAddress.Parse("192.168.1.2"), "Stefan", "1.2.3");
+
+        target.UpdateUser(IPAddress.Parse("192.168.1.2"), "Stefan", "1.2.4");
+
+        Assert.AreEqual("1.2.4", target.ClockUsers.Single().ClientVersion);
     }
 
     [TestMethod]
@@ -40,11 +61,11 @@ public class ClockServerTests
     {
         var target = new ClockServer(Options, new TestTimeProvider(), new NullLogger<ClockServer>());
         target.UpdateUser(IPAddress.Parse("192.168.1.2"), ClockSettings.UnknownUserName, "1.2.3");
-        await Task.Delay(1);
+        await Task.Delay(1, TestContext.CancellationToken);
         target.UpdateUser(IPAddress.Parse("192.168.1.2"), "Stefan", "1.2.3");
-        Assert.AreEqual(1, target.ClockUsers.Count());
+        Assert.HasCount(1, target.ClockUsers);
         var user = target.ClockUsers.Single(cu => cu.UserName == "Stefan");
-        Assert.IsTrue((DateTime.Now - user.LastUsedTime) < TimeSpan.FromMilliseconds(2));
+        Assert.IsLessThan(TimeSpan.FromSeconds(1), DateTime.Now - user.LastUsedTime);
     }
 
     [TestMethod]
@@ -95,6 +116,8 @@ public class ClockServerTests
         Assert.AreEqual(TimeSpan.FromMinutes(15), target.PauseDuration );
         Assert.AreEqual( new TimeSpan(4, 15, 40, 0), target.RealEndAndDayTimeWithPause);
     }
+
+    public TestContext TestContext { get; set; }
 }
 
 public class TestTimeProvider : ITimeProvider

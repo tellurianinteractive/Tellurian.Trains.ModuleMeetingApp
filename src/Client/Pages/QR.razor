@@ -1,7 +1,7 @@
 ﻿@page "/qr"
 
 @inject NavigationManager Navigator
-@inject ClocksService ClocksService
+@inject IClockEventsClient EventsClient
 @inject RegistrationsService RegistrationService
 @inject IStringLocalizer<App> Localizer
 
@@ -20,8 +20,26 @@
     protected override async Task OnInitializedAsync()
     {
         Registration = await RegistrationService.GetAsync();
-        Status = await ClocksService.GetStatusAsync(ClockName, Registration?.UserName, ClientVersion.VersionNumber);
+        Status = await GetClockAddressAsync();
+    }
 
+    /// <summary>
+    /// Gets the clock name and server address from the first event of the clock's event stream, then disconnects.
+    /// </summary>
+    private async Task<ClockStatus?> GetClockAddressAsync()
+    {
+        try
+        {
+            await foreach (var clockEvent in EventsClient.ReadAsync(ClockName, null, ClientVersion.VersionNumber))
+            {
+                if (clockEvent is ClockConnectedEvent connected) return new ClockStatus { Name = connected.ClockName, HostAddress = connected.HostAddress };
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TimeoutException or System.Text.Json.JsonException)
+        {
+            // No QR code when the clock is unavailable.
+        }
+        return null;
     }
 
     private string ClockName => Registration?.ClockName ?? ClockSettings.DemoClockName;

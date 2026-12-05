@@ -26,7 +26,7 @@ public class ClocksService(HttpClient http, ILogger<ClocksService> logger) : ICl
     {
         try
         {
-            var clockNames = await Http.GetFromJsonAsync<IEnumerable<string>>("api/clocks/available").ConfigureAwait(false);
+            var clockNames = await Http.GetFromJsonAsync("api/clocks/available", ClocksApiJsonContext.Default.IEnumerableString).ConfigureAwait(false);
             if (clockNames == null || !clockNames.Any()) return [ClockSettings.DemoClockName];
             return clockNames;
         }
@@ -41,7 +41,7 @@ public class ClocksService(HttpClient http, ILogger<ClocksService> logger) : ICl
         if (string.IsNullOrEmpty(clockName)) return [];
         try
         {
-            return await Http.GetFromJsonAsync<IEnumerable<ClockUser>>($"api/clocks/{clockName}/users?password={administratorPassword}").ConfigureAwait(false);
+            return await Http.GetFromJsonAsync($"api/clocks/{clockName}/users?password={administratorPassword}", ClocksApiJsonContext.Default.IEnumerableClockUser).ConfigureAwait(false);
         }
         catch (HttpRequestException)
         {
@@ -53,7 +53,7 @@ public class ClocksService(HttpClient http, ILogger<ClocksService> logger) : ICl
     {
         try
         {
-            return await Http.GetFromJsonAsync<ClockStatus>($"api/clocks/{clockName}/Time?user={userName}&client={clientVersion}").ConfigureAwait(false);
+            return await Http.GetFromJsonAsync($"api/clocks/{clockName}/Time?user={userName}&clientVersion={clientVersion}", ClocksApiJsonContext.Default.ClockStatus).ConfigureAwait(false);
         }
         catch (HttpRequestException)
         {
@@ -101,7 +101,7 @@ public class ClocksService(HttpClient http, ILogger<ClocksService> logger) : ICl
     {
         try
         {
-            return await Http.PutAsJsonAsync($"api/clocks/{clockName}/settings?user={userName}&password={administratorPassword}", settings).ConfigureAwait(false);
+            return await Http.PutAsJsonAsync($"api/clocks/{clockName}/settings?user={userName}&password={administratorPassword}", settings, ClocksApiJsonContext.Default.ClockSettings).ConfigureAwait(false);
         }
         catch (HttpRequestException)
         {
@@ -113,7 +113,7 @@ public class ClocksService(HttpClient http, ILogger<ClocksService> logger) : ICl
     {
         try
         {
-            return await Http.PostAsJsonAsync($"api/clocks/create?user={userName}", settings).ConfigureAwait(false);
+            return await Http.PostAsJsonAsync($"api/clocks/create?user={userName}", settings, ClocksApiJsonContext.Default.ClockSettings).ConfigureAwait(false);
         }
         catch (HttpRequestException)
         {
@@ -140,7 +140,7 @@ public static class ClockServiceExtensions
     {
         if (response.IsSuccessStatusCode)
         {
-            return await response.Content.ReadFromJsonAsync<ClockSettings?>().ConfigureAwait(false);
+            return await response.Content.ReadFromJsonAsync(ClocksApiJsonContext.Default.ClockSettings).ConfigureAwait(false);
         }
         return null;
     }
@@ -149,7 +149,7 @@ public static class ClockServiceExtensions
     {
         if (!response.IsSuccessStatusCode)
         {
-            var error = await response.Content.ReadFromJsonAsync<ErrorMessage>().ConfigureAwait(false);
+            var error = await response.Content.ReadFromJsonAsync(ClocksApiJsonContext.Default.ErrorMessage).ConfigureAwait(false);
             if (error is not null)
             {
                 return string.Join(", ", error.Messages);

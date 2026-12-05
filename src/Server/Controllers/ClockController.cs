@@ -1,12 +1,8 @@
 ﻿//using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.OpenApi;
 using System.ComponentModel.DataAnnotations;
-using System.Net;
-using Tellurian.Trains.MeetingApp.Clocks;
-using Tellurian.Trains.MeetingApp.Clocks.Implementations;
-using Tellurian.Trains.MeetingApp.Contracts;
-using Tellurian.Trains.MeetingApp.Server.Extensions;
 
 namespace Tellurian.Trains.MeetingApp.Server.Controllers
 {
@@ -72,6 +68,10 @@ namespace Tellurian.Trains.MeetingApp.Server.Controllers
         /// <param name="clock">The clock name to get time and status from.</param>
         /// <param name="user">The name or station name of the user that makes the request.</param>
         /// <param name="clientVersion">The client version number. Optional.</param>
+        /// <param name="client">
+        /// Same as <paramref name="clientVersion"/>, used when that is not given. Accepted because earlier versions of
+        /// the Contract package send the client version with this name.
+        /// </param>
         /// <returns><see cref="ClockStatus"/></returns>
         [ProducesResponseType(typeof(ClockStatus), StatusCodes.Status200OK, "application/json", "text/json",
             Description = "Named clock was found.")]
@@ -80,12 +80,12 @@ namespace Tellurian.Trains.MeetingApp.Server.Controllers
         [ProducesResponseType(typeof(ErrorMessage), StatusCodes.Status404NotFound, "application/json", "text/json",
             Description = "Named clock does not exist.")]
         [HttpGet("{clock}/Time")]
-        public IActionResult Time([Required] string clock, [FromQuery] string? user, [FromQuery] string? clientVersion)
+        public IActionResult Time([Required] string clock, [FromQuery] string? user, [FromQuery] string? clientVersion, [FromQuery] string? client)
         {
             if (string.IsNullOrWhiteSpace(clock)) return BadRequest(ClockNameMissingErrorMessage());
             var instance = Servers.Instance(clock);
             if (instance == null) return NotFound(ClockNotFoundErrorMessage(clock));
-            var status = instance.AsApiContract(RemoteIpAddress, user, clientVersion);
+            var status = instance.AsApiContract(RemoteIpAddress, user, string.IsNullOrWhiteSpace(clientVersion) ? client : clientVersion);
             status.ServerVersionNumber = AppVersion.ServerVersion?.ToString() ?? "";
             return Ok(status);
         }
@@ -253,6 +253,33 @@ namespace Tellurian.Trains.MeetingApp.Server.Controllers
             if (instance is null) return NotFound(ClockNotFoundErrorMessage(clock));
             if (!instance.IsAdministrator(password)) return Unauthorized(UserUnauthorizedErrorMessage(clock));
             return instance.UpdateSettings(RemoteIpAddress, user, password, settings.AsSettings()) ? Ok() : Unauthorized(UserUnauthorizedErrorMessage(clock));
+        }
+
+        /// <summary>
+        /// Streams the clock's time and status as Server Sent Events.
+        /// </summary>
+        /// <remarks>
+        /// The stream starts with a full snapshot: the events connected, configuration, state, message and time.
+        /// After that, only events that change are sent, and a heartbeat when no other event has been sent for the
+        /// heartbeat interval given in the connected event. The data of each event is described by the schemas
+        /// ClockConnectedEvent, ClockConfigurationEvent, ClockStateEvent, ClockTimeEvent, ClockMessageEvent and
+        /// ClockHeartbeatEvent; the SSE event name tells which one.
+        /// </remarks>
+        /// <param name="clock">The clock name to get events from.</param>
+        /// <param name="user">The name or station name of the user. Optional; when given, the user is shown as a clock user while connected.</param>
+        /// <param name="clientVersion">The client version number. Optional.</param>
+        /// <param name="cancellationToken">Ends the stream when the client disconnects.</param>
+        [HttpGet("{clock}/events")]
+        public Results<ServerSentEventsResult<ClockEvent>, BadRequest<ErrorMessage>, NotFound<ErrorMessage>> Events(
+            [Required] string? clock, [FromQuery] string? user, [FromQuery] string? clientVersion, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(clock)) return TypedResults.BadRequest(ClockNameMissingErrorMessage());
+            var instance = Servers.Instance(clock);
+            if (instance is null) return TypedResults.NotFound(ClockNotFoundErrorMessage(clock));
+            var timings = new ClockEventStreamTimings();
+            var connected = new ClockConnectedEvent(instance.Name, AppVersion.ServerVersion?.ToString() ?? string.Empty, instance.Status.HostAddress, (int)timings.Heartbeat.TotalSeconds);
+            var streamUser = string.IsNullOrWhiteSpace(user) ? null : new ClockStreamUser(RemoteIpAddress, user, clientVersion);
+            return TypedResults.ServerSentEvents(instance.ReadEventsAsync(connected, streamUser, timings, cancellationToken: cancellationToken));
         }
 
         private static ErrorMessage ClockNameMissingErrorMessage() =>

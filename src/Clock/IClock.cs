@@ -1,6 +1,4 @@
-﻿using Tellurian.Trains.MeetingApp.Contracts.Models;
-
-namespace Tellurian.Trains.MeetingApp.Clocks;
+﻿namespace Tellurian.Trains.MeetingApp.Clocks;
 
 public interface IClock
 {
@@ -9,6 +7,10 @@ public interface IClock
     DateTimeOffset LastAccessedTime { get; }
     Settings Settings { get; }
     Status Status { get; }
+    /// <summary>
+    /// The current configuration, state, message and time as Server Sent Events data.
+    /// </summary>
+    ClockEventSnapshot EventSnapshot { get; }
     IEnumerable<User> ClockUsers { get; }
 
     event EventHandler<string>? OnUpdate;

@@ -1,8 +1,7 @@
-<Project>
+﻿<Project>
 	
 	<PropertyGroup>
-		<Version>3.9.0</Version>
-		<AssemblyVersion>3.9.0</AssemblyVersion>
+		<Version>4.0.0</Version>
 		<Company>Tellurian Interactive AB</Company>
 		<Product>Tellurian Module Meeting App</Product>
 		<Authors>Stefan Fjällemark</Authors>

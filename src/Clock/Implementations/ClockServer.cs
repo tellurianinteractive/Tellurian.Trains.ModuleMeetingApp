@@ -1,12 +1,8 @@
-﻿using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Timers;
-using Tellurian.Trains.MeetingApp.Contracts;
-using Tellurian.Trains.MeetingApp.Contracts.Models;
 using Timer = System.Timers.Timer;
 
 [assembly: InternalsVisibleTo("Tellurian.Trains.MeetingApp.Clocks.Tests")]
@@ -16,7 +12,7 @@ namespace Tellurian.Trains.MeetingApp.Clocks.Implementations;
 public sealed class ClockServer : IDisposable, IClock
 {
     private readonly ClockServerOptions Options;
-    private readonly ITimeProvider TimeProvider;
+    internal readonly ITimeProvider TimeProvider;
     private readonly ILogger<ClockServer> Logger;
     private readonly Timer ClockTimer;
     private readonly List<User> Clients = [];
@@ -42,6 +38,7 @@ public sealed class ClockServer : IDisposable, IClock
     public TimeSpan UtcOffset => TimeZoneInfo.FindSystemTimeZoneById(Options.TimeZoneId).GetUtcOffset(DateTime.Today);
     public Settings Settings { get => this.AsSettings(); set => UpdateSettings(value); }
     public Status Status => this.AsStatus();
+    public ClockEventSnapshot EventSnapshot => this.AsEventSnapshot();
     public IEnumerable<User> ClockUsers => [.. Clients];
     public DateTimeOffset LastAccessedTime => Clients.Count > 0 ? Clients.Max(c => c.LastUsedTime) : DateTimeOffset.Now;
 
@@ -81,6 +78,9 @@ public sealed class ClockServer : IDisposable, IClock
     internal TimeSpan Duration { get; set; }
     internal TimeSpan Elapsed { get; private set; }
     internal TimeSpan FastTime => StartDayAndTime + Elapsed;
+    // The fast time's days start at the start weekday's number and count each midnight.
+    // Without weekdays (NoDay), days are not used, so no session number can be determined.
+    internal int Session => IsRealtime || StartWeekday == Weekday.NoDay ? 0 : FastTime.Days - (int)StartWeekday + 1;
     internal TimeSpan Time { get { return IsRealtime ? RealDayAndTime : FastTime; } }
     internal TimeSpan RealEndDayAndTime => RealDayAndTime + TimeSpan.FromHours((Duration - Elapsed).TotalHours / Speed);
     internal TimeSpan RealEndAndDayTimeWithPause => RealEndDayAndTime + (PauseDayAndTime.HasValue && PauseDayAndTime.Value < RealEndDayAndTime ? PauseDuration : TimeSpan.Zero);
@@ -119,9 +119,11 @@ public sealed class ClockServer : IDisposable, IClock
         {
             if (IsAdministrator(password)) ResetPause();
             ResetStopping();
+            IsBreak = false;
             ClockTimer.Start();
             IsRunning = true;
             Logger.LogInformation("Clock '{ClockName}' was started by {username}.", Name, user);
+            NotifyUpdate();
             return true;
         }
         return false;
@@ -151,7 +153,10 @@ public sealed class ClockServer : IDisposable, IClock
         if (!IsRunning) return;
         ClockTimer.Stop();
         IsRunning = false;
+        NotifyUpdate();
     }
+
+    private void NotifyUpdate() => OnUpdate?.Invoke(this, Name);
 
     #endregion Clock control
 
