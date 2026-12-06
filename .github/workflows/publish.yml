@@ -309,10 +309,16 @@ jobs:
         run: |
           prerelease_flag=""
           if [ "$PRERELEASE" = true ]; then prerelease_flag="--prerelease"; fi
+          # Artifacts keep the folders after the wildcard in their upload path, so search at any depth.
+          mapfile -t zips < <(find artifacts -name 'fastclock-*.zip' | sort)
+          if [ "${#zips[@]}" -eq 0 ]; then
+            echo "::error::No server zips among the artifacts."
+            exit 1
+          fi
           gh release create "v$VERSION" \
             --target "$GITHUB_SHA" \
             --title "Release $VERSION" \
             --notes-file release-notes.md \
             $prerelease_flag \
-            artifacts/fastclock-*/*.zip \
+            "${zips[@]}" \
             artifacts/openapi/fastclock-openapi.json
