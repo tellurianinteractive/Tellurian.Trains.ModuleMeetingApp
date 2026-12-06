@@ -5,7 +5,16 @@
 // TestTime starts at a recent date: time zone offsets for year 1 differ between Windows and Linux (local mean time).
 internal sealed class TestTimeProvider : TimeProvider
 {
-    public DateTimeOffset TestTime { get; set; } = new(2022, 12, 1, 12, 0, 0, TimeSpan.Zero);
+    private readonly Lock _lock = new();
+    private DateTimeOffset _testTime = new(2022, 12, 1, 12, 0, 0, TimeSpan.Zero);
+
+    // Locked, as tests may move the time on one thread while the clock reads it on another.
+    public DateTimeOffset TestTime
+    {
+        get { lock (_lock) return _testTime; }
+        set { lock (_lock) _testTime = value; }
+    }
+
     public override DateTimeOffset GetUtcNow() => TestTime;
     public override long GetTimestamp() => TestTime.UtcTicks;
     public override long TimestampFrequency => TimeSpan.TicksPerSecond;

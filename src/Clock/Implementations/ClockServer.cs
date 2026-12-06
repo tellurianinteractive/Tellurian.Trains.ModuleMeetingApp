@@ -15,7 +15,9 @@ public sealed partial class ClockServer : IDisposable, IClock
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<ClockServer> Logger;
     private readonly ITimer ClockTimer;
-    private readonly Lock _tickLock = new();
+    // Guards the clock's state, changed by the timer and by requests. Re-entrant, so locked members can call each other.
+    private readonly Lock _stateLock = new();
+    private readonly Lock _usersLock = new();
     private readonly List<User> Clients = [];
     private long _lastTickTimestamp;
     public event EventHandler? OnUpdate;
@@ -37,11 +39,51 @@ public sealed partial class ClockServer : IDisposable, IClock
     }
     public string Name { get; internal set; }
     public TimeSpan UtcOffset => TimeZoneInfo.FindSystemTimeZoneById(Options.TimeZoneId).GetUtcOffset(UtcNow);
-    public Settings Settings { get => this.AsSettings(); set => UpdateSettings(value); }
-    public Status Status => this.AsStatus();
-    public ClockEventSnapshot EventSnapshot => this.AsEventSnapshot();
-    public IEnumerable<User> ClockUsers => [.. Clients];
-    public DateTimeOffset LastAccessedTime => Clients.Count > 0 ? Clients.Max(c => c.LastUsedTime) : UtcNow;
+    public Settings Settings
+    {
+        get
+        {
+            using var scope = _stateLock.EnterScope();
+            return this.AsSettings();
+        }
+        set => UpdateSettings(value);
+    }
+
+    public Status Status
+    {
+        get
+        {
+            using var scope = _stateLock.EnterScope();
+            return this.AsStatus();
+        }
+    }
+
+    public ClockEventSnapshot EventSnapshot
+    {
+        get
+        {
+            using var scope = _stateLock.EnterScope();
+            return this.AsEventSnapshot();
+        }
+    }
+
+    public IEnumerable<User> ClockUsers
+    {
+        get
+        {
+            using var scope = _usersLock.EnterScope();
+            return [.. Clients];
+        }
+    }
+
+    public DateTimeOffset LastAccessedTime
+    {
+        get
+        {
+            using var scope = _usersLock.EnterScope();
+            return Clients.Count > 0 ? Clients.Max(c => c.LastUsedTime) : UtcNow;
+        }
+    }
     internal DateTimeOffset UtcNow => _timeProvider.GetUtcNow();
 
     public bool IsUser(string? password) =>
@@ -108,10 +150,15 @@ public sealed partial class ClockServer : IDisposable, IClock
         return this;
     }
 
-    public void StopServer() => StopTimer();
+    public void StopServer()
+    {
+        using var scope = _stateLock.EnterScope();
+        StopTimer();
+    }
 
     public bool TryStartTick(string? userName, string? password)
     {
+        using var scope = _stateLock.EnterScope();
         if (IsRunning) return true;
         if (IsStoppingUser(userName, password) || IsAdministrator(password))
         {
@@ -130,6 +177,7 @@ public sealed partial class ClockServer : IDisposable, IClock
 
     public bool TryStopTick(string? userName, string? password, StopReason reason)
     {
+        using var scope = _stateLock.EnterScope();
         if (IsRunning && IsUser(password) && !string.IsNullOrWhiteSpace(userName))
         {
             StopTick(reason, userName);
@@ -141,6 +189,7 @@ public sealed partial class ClockServer : IDisposable, IClock
 
     public void StopTick(StopReason reason, string user)
     {
+        using var scope = _stateLock.EnterScope();
         if (!IsRunning) return;
         StopReason = reason;
         StoppingUser = user;
@@ -149,6 +198,7 @@ public sealed partial class ClockServer : IDisposable, IClock
 
     public void StopTick()
     {
+        using var scope = _stateLock.EnterScope();
         if (!IsRunning) return;
         StopTimer();
         IsRunning = false;
@@ -162,19 +212,21 @@ public sealed partial class ClockServer : IDisposable, IClock
     // The fast time advances by the measured real time since the previous tick, so timer delays do not add up.
     internal void OnTimer()
     {
-        lock (_tickLock)
-        {
-            var now = _timeProvider.GetTimestamp();
-            var realTime = _timeProvider.GetElapsedTime(_lastTickTimestamp, now);
-            _lastTickTimestamp = now;
-            Advance(realTime);
-        }
+        using var scope = _stateLock.EnterScope();
+        var now = _timeProvider.GetTimestamp();
+        var realTime = _timeProvider.GetElapsedTime(_lastTickTimestamp, now);
+        _lastTickTimestamp = now;
+        Advance(realTime);
     }
 
     /// <summary>
     /// Advances the clock as for one second of real time.
     /// </summary>
-    internal void Tick() => Advance(TimeSpan.FromSeconds(1));
+    internal void Tick()
+    {
+        using var scope = _stateLock.EnterScope();
+        Advance(TimeSpan.FromSeconds(1));
+    }
 
     private void Advance(TimeSpan realTime)
     {
@@ -207,6 +259,7 @@ public sealed partial class ClockServer : IDisposable, IClock
     }
     public bool UpdateSettings(IPAddress? ipAddress, string? userName, string? password, Settings settings)
     {
+        using var scope = _stateLock.EnterScope();
         if (!IsAdministrator(password)) return false;
         UpdateUser(ipAddress, userName);
         var updated = UpdateSettings(settings);
@@ -220,6 +273,7 @@ public sealed partial class ClockServer : IDisposable, IClock
 
     private bool UpdateSettings(Settings settings)
     {
+        using var scope = _stateLock.EnterScope();
         if (settings == null) return false;
         if (Name?.Equals(settings.Name, StringComparison.OrdinalIgnoreCase) != true) return false;
         if (!string.IsNullOrWhiteSpace(settings.AdministratorPassword)) AdministratorPassword = settings.AdministratorPassword;
@@ -287,7 +341,7 @@ public sealed partial class ClockServer : IDisposable, IClock
         RemoveInactiveUsers(TimeSpan.FromMinutes(60));
         const string Unknown = ClockSettings.UnknownUserName;
         if (string.IsNullOrWhiteSpace(userName)) userName = Unknown;
-        lock (Clients)
+        using (_usersLock.EnterScope())
         {
             if (ipAddress is null) return false;
             var unknown = Clients.FirstOrDefault(e => ipAddress.Equals(e.IPAddress) && Unknown.Equals(e.UserName, StringComparison.OrdinalIgnoreCase));
@@ -311,7 +365,7 @@ public sealed partial class ClockServer : IDisposable, IClock
 
     public void RemoveInactiveUsers(TimeSpan age)
     {
-        lock (Clients)
+        using (_usersLock.EnterScope())
         {
             var now = UtcNow;
             foreach (var user in Clients.Where(c => c.LastUsedTime + age < now).ToList()) Clients.Remove(user);
