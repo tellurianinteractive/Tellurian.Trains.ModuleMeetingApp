@@ -29,10 +29,31 @@ await foreach (var clockEvent in client.ReadAsync("Demo", "Station A", "1.0.0", 
 One call is one connection. When the stream ends or throws (`HttpRequestException`, or `TimeoutException`
 when heartbeats are missing), wait a few seconds and read again: every connection starts with a full snapshot.
 
+`ClockEventsFollower` does that for you. It connects again whenever the connection is lost, waiting 5 seconds
+after the first failure and longer after each one, up to 2 minutes, and gives `ClockUnavailable` each time:
+
+```csharp
+var follower = new ClockEventsFollower(httpClient.CreateClockEventsClient());
+await foreach (var following in follower.FollowAsync("Demo", "Station A", "1.0.0", cancellationToken))
+{
+    switch (following)
+    {
+        case ClockUnavailable unavailable: ShowUnavailable(unavailable.RetryIn); break;
+        case ClockEvent clockEvent: Apply(clockEvent); break;
+    }
+}
+```
+
+Call `follower.ReconnectNow()` to connect again at once, for example when an app comes back from the background.
+
 To present the clock with the data of the polling API, apply each event to a `ClockStatusBuilder`
-and call `Build()` to get a `ClockStatus`.
+and call `Build()` to get a `ClockStatus`. Use a new builder for each connection, that is, at each `ClockConnectedEvent`.
 
 Reasons and weekdays are sent as the names of `PauseReason`, `StopReason` and `Weekday`.
+
+A game time has either a session number or a weekday, never both. A clock counts days as weekdays, or as session
+numbers when its setting `dayMode` is `"1"`, starting at `startSession` (1 to 14). With session numbers, `session` is
+set and `weekday` is `NoDay`; with weekdays, `session` is 0. Without days, both are empty.
 
 ## Polling
 `GET /api/clocks/{clock}/Time` and `ClockStatus` still work for existing clients. New clients should use the events.

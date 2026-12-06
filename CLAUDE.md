@@ -80,6 +80,8 @@ Base: `/api/clocks`
 - `IClock` (Clock/): Core clock behavior - time, state, users
 - `TimeProvider` (.NET): all clock time comes from it. `ClockServer` advances fast time every 100 ms by the measured real time × speed, so fast minutes are precise and do not drift
 - `IClockService`, `IClockAdministratorService` (Contract/): Client service contracts
+- `ClockEventsFollower` (Contract/Events/): reads the event stream and reconnects with growing waits (`ReconnectDelay`); the client's clock page uses it
+- Days: a clock counts weekdays or session numbers (`DayMode`, start session 1–14). A game time has either a session number or a weekday, never both
 
 ## Code Style
 

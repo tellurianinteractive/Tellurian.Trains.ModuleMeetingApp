@@ -195,10 +195,6 @@
         }
     }
 
-    /// <summary>
-    /// Follows the clock's events until the page is closed. Every connection starts with a full snapshot,
-    /// so the status is rebuilt from scratch each time.
-    /// </summary>
     private async Task ReadEventsAsync()
     {
         Follower = new ClockEventsFollower(EventsClient);
@@ -216,7 +212,7 @@
                     case ClockEvent clockEvent:
                         if (clockEvent is ClockConnectedEvent connected)
                         {
-                            builder = new ClockStatusBuilder();
+                            builder = new ClockStatusBuilder(); // Every connection starts with a full snapshot.
                             // A release restarts the server, so the stream reconnects and tells the new server version.
                             await Updates.UpdateIfOlderThanAsync(connected.ServerVersion, Closing.Token);
                         }

@@ -547,4 +547,22 @@
   <data name="SessionNumber" xml:space="preserve">
     <value>Session {0}</value>
   </data>
+  <data name="OldAppVersion" xml:space="preserve">
+    <value>Du har en gammel version af appen</value>
+  </data>
+  <data name="YourVersionIs" xml:space="preserve">
+    <value>Din version er {0}.</value>
+  </data>
+  <data name="ServerVersionIs" xml:space="preserve">
+    <value>Serveren kører version {0}.</value>
+  </data>
+  <data name="AppUpdatesItself" xml:space="preserve">
+    <value>Appen opdaterer sig selv om et øjeblik.</value>
+  </data>
+  <data name="HardReloadIfNot" xml:space="preserve">
+    <value>Hvis ikke, så lav en hård genindlæsning i browseren, ofte SHIFT + genindlæs.</value>
+  </data>
+  <data name="MoreInReleaseNotes" xml:space="preserve">
+    <value>Læs mere i udgivelsesnoterne.</value>
+  </data>
 </root>

@@ -4,9 +4,6 @@ public static class SettingsExtensions
 {
     extension(Settings me)
     {
-        /// <summary>
-        /// The day number the game starts at: the start session with session numbers, otherwise the start weekday.
-        /// </summary>
         public int StartDay =>
             me.DayMode == DayMode.Sessions ? Math.Clamp(me.StartSession ?? 1, 1, ClockSettings.MaxStartSession) :
             (int)(me.StartWeekday ?? Weekday.NoDay);

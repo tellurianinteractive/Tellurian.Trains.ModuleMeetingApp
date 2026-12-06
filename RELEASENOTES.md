@@ -21,6 +21,46 @@ In your brower settings, create an exception for clearing data on exit for the w
 This will keep your clock settings including your username and selected clock name.
 
 ## Releases
+### Release 4.1.1
+Release date: 2026-12-06
+
+Fixes:
+- **Clearer texts for session numbers** in all languages. The setting is now called *Show days as*, and the drop-down *Starting session*. French uses *séance*, Finnish *ajo* and Czech *sezení*, as in their other texts.
+- **The page for an old app version is translated** into all languages, and tells that the app updates itself.
+
+API and Open API:
+- **The NuGet package's read-me** describes `ClockEventsFollower` and how session numbers and weekdays are sent.
+
+Maintenance:
+- More tests: session numbers and weekdays through the HTTP API, `ClockEventsFollower` against a running server, and the clock's day text.
+
+Download and upgrade:
+- **Fastclock in the cloud** at <https://fastclock.azurewebsites.net> needs no download. It already runs 4.1.1.
+  A clock that is open on 4.1.0 updates itself to 4.1.1 within seconds. A clock on 4.0.2 or older needs one manual update: do a *hard reload* in the browser, often SHIFT + reload, or close and open the installed app.
+- **Fastclock server for local meetings**, for when there is no Internet in the hall. Download the zip for the computer that runs the server, from the assets below:
+
+  | Computer | Zip |
+  |---|---|
+  | Windows PC | `fastclock-win-x64.zip` |
+  | Windows on ARM | `fastclock-win-arm64.zip` |
+  | Raspberry Pi with 64-bit OS | `fastclock-linux-arm64.zip` |
+  | Raspberry Pi with 32-bit OS | `fastclock-linux-arm.zip` |
+  | Mac with Intel processor | `fastclock-osx-x64.zip` |
+
+  The server is self-contained, so .NET does not need to be installed.
+- **To install the local server:**
+  1. Unzip it into a folder of its own.
+  2. In *appsettings.json*, uncomment the `Urls` and `DisableHttps` settings. Port 5000 can be changed there.
+  3. Start `Tellurian.Trains.MeetingApp.Server.exe` on Windows, or `./Tellurian.Trains.MeetingApp.Server` on Raspberry Pi and Mac.
+  4. On phones and tablets in the same network, open `http://<the server's IP address>:5000`. Devices can also find the server by itself (mDNS, service type `_fastclock._tcp`).
+- **To upgrade a local server**, do it between sessions, because clocks live in the server's memory and a restart begins them again from the settings in *appsettings.json*:
+  1. Stop the server and keep a copy of your *appsettings.json*.
+  2. Unzip the new version over the old folder, or into a new folder.
+  3. Copy your *appsettings.json* back: 4.1.1 has no new settings since 4.0.0. When upgrading from 3.x, start from the new file and copy your changes into it, because 4.0.0 added `ServiceDiscovery`.
+  4. Start the server again. Open clocks on 4.1.0 update themselves; older ones need one hard reload.
+- **Clock Integration Service** 4.0 or newer works with this release.
+- **NuGet package** `Tellurian.Trains.MeetingApp.Contracts` 4.1.1 is on nuget.org. The OpenAPI document `fastclock-openapi.json` is among the assets below.
+
 ### Release 4.1.0
 Release date: 2026-12-06
 

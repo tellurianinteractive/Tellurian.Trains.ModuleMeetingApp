@@ -39,7 +39,7 @@ The administrator can change the following settings:
 * Select to show fast clock or real clock.
 * Start game time.
 * Game duration in hours.
-* Weekday for game (optional).
+* Weekday or session number for game (optional). With session numbers, the clock shows *Session 3* instead of a weekday.
 * Real time for pause.
 * Reason for pause, i.e. lunch, dinner etc.
 * Real time when game is continued.

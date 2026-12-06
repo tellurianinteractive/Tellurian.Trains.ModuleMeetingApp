@@ -567,4 +567,22 @@
   <data name="SessionNumber" xml:space="preserve">
     <value>Relácia {0}</value>
   </data>
+  <data name="OldAppVersion" xml:space="preserve">
+    <value>Máte starú verziu aplikácie</value>
+  </data>
+  <data name="YourVersionIs" xml:space="preserve">
+    <value>Vaša verzia je {0}.</value>
+  </data>
+  <data name="ServerVersionIs" xml:space="preserve">
+    <value>Server používa verziu {0}.</value>
+  </data>
+  <data name="AppUpdatesItself" xml:space="preserve">
+    <value>Aplikácia sa o chvíľu sama aktualizuje.</value>
+  </data>
+  <data name="HardReloadIfNot" xml:space="preserve">
+    <value>Ak nie, vykonajte v prehliadači úplné obnovenie, často SHIFT + obnoviť.</value>
+  </data>
+  <data name="MoreInReleaseNotes" xml:space="preserve">
+    <value>Viac v poznámkach k vydaniu.</value>
+  </data>
 </root>

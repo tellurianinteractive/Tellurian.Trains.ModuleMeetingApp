@@ -76,12 +76,12 @@
         <div class="form-group">
             <label for="daymode">@Localizer["DayMode"]</label>
             <InputSelect Class="form-control" id="daymode" @bind-Value="@Settings.DayMode" disabled="@IsDisabled">
-                <option value="0">@Localizer["Weekdays"]</option>
-                <option value="1">@Localizer["Sessions"]</option>
+                <option value="@((int)DayMode.Weekdays)">@Localizer["Weekdays"]</option>
+                <option value="@((int)DayMode.Sessions)">@Localizer["Sessions"]</option>
             </InputSelect>
         </div>
         &nbsp;&nbsp;
-        @if (Settings.DayMode == "1")
+        @if (Settings.HasSessionNumbers())
         {
             <div class="form-group">
                 <label for="session">@Localizer["StartSession"]</label>

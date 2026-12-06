@@ -567,4 +567,22 @@
   <data name="SessionNumber" xml:space="preserve">
     <value>Sessione {0}</value>
   </data>
+  <data name="OldAppVersion" xml:space="preserve">
+    <value>Hai una versione vecchia dell'app</value>
+  </data>
+  <data name="YourVersionIs" xml:space="preserve">
+    <value>La tua versione è {0}.</value>
+  </data>
+  <data name="ServerVersionIs" xml:space="preserve">
+    <value>Il server usa la versione {0}.</value>
+  </data>
+  <data name="AppUpdatesItself" xml:space="preserve">
+    <value>L'app si aggiorna da sola tra un momento.</value>
+  </data>
+  <data name="HardReloadIfNot" xml:space="preserve">
+    <value>Se non succede, ricarica completamente la pagina nel browser, spesso con MAIUSC + ricarica.</value>
+  </data>
+  <data name="MoreInReleaseNotes" xml:space="preserve">
+    <value>Maggiori informazioni nelle note di rilascio.</value>
+  </data>
 </root>

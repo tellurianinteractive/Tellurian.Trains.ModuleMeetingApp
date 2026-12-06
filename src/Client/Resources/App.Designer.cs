@@ -1409,5 +1409,59 @@ namespace Tellurian.Trains.MeetingApp.Client.Resources {
                 return ResourceManager.GetString("SessionNumber", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You have an old version of the app.
+        /// </summary>
+        public static string OldAppVersion {
+            get {
+                return ResourceManager.GetString("OldAppVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your version is {0}..
+        /// </summary>
+        public static string YourVersionIs {
+            get {
+                return ResourceManager.GetString("YourVersionIs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The server runs version {0}..
+        /// </summary>
+        public static string ServerVersionIs {
+            get {
+                return ResourceManager.GetString("ServerVersionIs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The app updates itself in a moment..
+        /// </summary>
+        public static string AppUpdatesItself {
+            get {
+                return ResourceManager.GetString("AppUpdatesItself", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to If it doesn't, do a hard reload in your browser, often SHIFT + reload..
+        /// </summary>
+        public static string HardReloadIfNot {
+            get {
+                return ResourceManager.GetString("HardReloadIfNot", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Read more in the release notes..
+        /// </summary>
+        public static string MoreInReleaseNotes {
+            get {
+                return ResourceManager.GetString("MoreInReleaseNotes", resourceCulture);
+            }
+        }
     }
 }

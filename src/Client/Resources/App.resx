@@ -567,4 +567,22 @@
   <data name="SessionNumber" xml:space="preserve">
     <value>Session {0}</value>
   </data>
+  <data name="OldAppVersion" xml:space="preserve">
+    <value>You have an old version of the app</value>
+  </data>
+  <data name="YourVersionIs" xml:space="preserve">
+    <value>Your version is {0}.</value>
+  </data>
+  <data name="ServerVersionIs" xml:space="preserve">
+    <value>The server runs version {0}.</value>
+  </data>
+  <data name="AppUpdatesItself" xml:space="preserve">
+    <value>The app updates itself in a moment.</value>
+  </data>
+  <data name="HardReloadIfNot" xml:space="preserve">
+    <value>If it doesn't, do a hard reload in your browser, often SHIFT + reload.</value>
+  </data>
+  <data name="MoreInReleaseNotes" xml:space="preserve">
+    <value>Read more in the release notes.</value>
+  </data>
 </root>

@@ -567,4 +567,22 @@
   <data name="SessionNumber" xml:space="preserve">
     <value>Ajo {0}</value>
   </data>
+  <data name="OldAppVersion" xml:space="preserve">
+    <value>Sinulla on sovelluksen vanha versio</value>
+  </data>
+  <data name="YourVersionIs" xml:space="preserve">
+    <value>Versiosi on {0}.</value>
+  </data>
+  <data name="ServerVersionIs" xml:space="preserve">
+    <value>Palvelimen versio on {0}.</value>
+  </data>
+  <data name="AppUpdatesItself" xml:space="preserve">
+    <value>Sovellus päivittyy hetken kuluttua itsestään.</value>
+  </data>
+  <data name="HardReloadIfNot" xml:space="preserve">
+    <value>Jos ei, tee selaimessa pakotettu uudelleenlataus, usein SHIFT + päivitä.</value>
+  </data>
+  <data name="MoreInReleaseNotes" xml:space="preserve">
+    <value>Lue lisää julkaisutiedoista.</value>
+  </data>
 </root>

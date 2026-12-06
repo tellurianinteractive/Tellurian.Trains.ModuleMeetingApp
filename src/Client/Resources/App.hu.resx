@@ -567,4 +567,22 @@
   <data name="SessionNumber" xml:space="preserve">
     <value>{0}. menet</value>
   </data>
+  <data name="OldAppVersion" xml:space="preserve">
+    <value>Az alkalmazás régi verzióját használod</value>
+  </data>
+  <data name="YourVersionIs" xml:space="preserve">
+    <value>A verziód: {0}.</value>
+  </data>
+  <data name="ServerVersionIs" xml:space="preserve">
+    <value>A szerver verziója: {0}.</value>
+  </data>
+  <data name="AppUpdatesItself" xml:space="preserve">
+    <value>Az alkalmazás hamarosan magától frissül.</value>
+  </data>
+  <data name="HardReloadIfNot" xml:space="preserve">
+    <value>Ha mégsem, töltsd újra teljesen az oldalt a böngészőben, gyakran SHIFT + frissítés.</value>
+  </data>
+  <data name="MoreInReleaseNotes" xml:space="preserve">
+    <value>További információ a kiadási megjegyzésekben.</value>
+  </data>
 </root>

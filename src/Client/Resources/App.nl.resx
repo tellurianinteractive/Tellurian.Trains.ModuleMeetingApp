@@ -547,4 +547,22 @@
   <data name="SessionNumber" xml:space="preserve">
     <value>Sessie {0}</value>
   </data>
+  <data name="OldAppVersion" xml:space="preserve">
+    <value>Je hebt een oude versie van de app</value>
+  </data>
+  <data name="YourVersionIs" xml:space="preserve">
+    <value>Jouw versie is {0}.</value>
+  </data>
+  <data name="ServerVersionIs" xml:space="preserve">
+    <value>De server draait versie {0}.</value>
+  </data>
+  <data name="AppUpdatesItself" xml:space="preserve">
+    <value>De app werkt zichzelf zo bij.</value>
+  </data>
+  <data name="HardReloadIfNot" xml:space="preserve">
+    <value>Zo niet, laad de pagina volledig opnieuw in de browser, vaak met SHIFT + vernieuwen.</value>
+  </data>
+  <data name="MoreInReleaseNotes" xml:space="preserve">
+    <value>Lees meer in de release notes.</value>
+  </data>
 </root>

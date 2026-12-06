@@ -152,6 +152,62 @@ public sealed class ClockApiTests
     }
 
     [TestMethod]
+    public async Task ClockWithSessionNumbersShowsTheSessionAndNoWeekday()
+    {
+        using var http = Factory.CreateClient();
+        var clock = NewClockName();
+        var settings = NewSettings(clock);
+        settings.DayMode = "1";
+        settings.StartSession = "3";
+        settings.StartWeekday = "5";
+        var created = await http.PostAsJsonAsync("api/clocks/create?user=Tester", settings, TestContext.CancellationToken);
+        Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
+
+        var saved = await http.GetFromJsonAsync<ClockSettings>($"api/clocks/{clock}/settings?password={AdministratorPassword}", TestContext.CancellationToken);
+        var status = await http.GetFromJsonAsync<ClockStatus>($"api/clocks/{clock}/Time", TestContext.CancellationToken);
+
+        Assert.AreEqual("1", saved!.DayMode);
+        Assert.AreEqual("3", saved.StartSession);
+        Assert.AreEqual(3, status!.Session);
+        Assert.AreEqual(string.Empty, status.Weekday);
+    }
+
+    [TestMethod]
+    public async Task ClockWithWeekdaysShowsTheWeekdayAndNoSession()
+    {
+        using var http = Factory.CreateClient();
+        var clock = NewClockName();
+        var settings = NewSettings(clock);
+        settings.StartWeekday = "5";
+        var created = await http.PostAsJsonAsync("api/clocks/create?user=Tester", settings, TestContext.CancellationToken);
+        Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
+
+        var status = await http.GetFromJsonAsync<ClockStatus>($"api/clocks/{clock}/Time", TestContext.CancellationToken);
+
+        Assert.AreEqual("Friday", status!.Weekday);
+        Assert.AreEqual(0, status.Session);
+    }
+
+    [TestMethod]
+    public async Task FollowerGivesTheClocksEventsFromTheServer()
+    {
+        var (http, clock) = await CreateClockAsync();
+        using var _ = http;
+        using var stream = new HttpClient(Factory.Server.CreateHandler()) { BaseAddress = Factory.Server.BaseAddress };
+        var follower = new ClockEventsFollower(stream.CreateClockEventsClient());
+        var builder = new ClockStatusBuilder();
+
+        await foreach (var following in follower.FollowAsync(clock, "Station", "4.1.0", TestContext.CancellationToken))
+        {
+            var clockEvent = following.Value as ClockEvent ?? throw new AssertFailedException($"The clock was unavailable: {following.Value}");
+            builder.Apply(clockEvent);
+            if (builder.HasSnapshot) break;
+        }
+
+        Assert.AreEqual(clock, builder.Build()!.Name);
+    }
+
+    [TestMethod]
     public async Task EventStreamOfUnknownClockIsNotFound()
     {
         using var http = Factory.CreateClient();

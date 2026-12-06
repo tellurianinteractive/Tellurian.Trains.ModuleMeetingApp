@@ -568,4 +568,22 @@ Uhreinstellungen zu ändern</value>
   <data name="SessionNumber" xml:space="preserve">
     <value>Session {0}</value>
   </data>
+  <data name="OldAppVersion" xml:space="preserve">
+    <value>Du hast eine alte Version der App</value>
+  </data>
+  <data name="YourVersionIs" xml:space="preserve">
+    <value>Deine Version ist {0}.</value>
+  </data>
+  <data name="ServerVersionIs" xml:space="preserve">
+    <value>Der Server läuft mit Version {0}.</value>
+  </data>
+  <data name="AppUpdatesItself" xml:space="preserve">
+    <value>Die App aktualisiert sich gleich selbst.</value>
+  </data>
+  <data name="HardReloadIfNot" xml:space="preserve">
+    <value>Falls nicht, lade die Seite im Browser vollständig neu, oft mit UMSCHALT + Neu laden.</value>
+  </data>
+  <data name="MoreInReleaseNotes" xml:space="preserve">
+    <value>Mehr dazu in den Release Notes.</value>
+  </data>
 </root>

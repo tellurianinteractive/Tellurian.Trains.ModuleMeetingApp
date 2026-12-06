@@ -58,14 +58,8 @@ public static class ClockStatusExtensions
             registration?.DisplayTimeMaximized == false ? "32vw" :
             "35vw";
 
-        /// <summary>
-        /// True when the clock shows a day: a weekday, or a session number when the clock counts sessions.
-        /// </summary>
         public bool HasDayText() => me is not null && (me.Weekday.HasValue() || !me.IsRealtime && me.Session > 0);
 
-        /// <summary>
-        /// The day to show: the weekday, or the session number when the clock counts sessions instead of weekdays.
-        /// </summary>
         public string DayText(IStringLocalizer<App> localizer) =>
             me is null ? string.Empty :
             me.Weekday.HasValue() ? localizer[me.Weekday] :
