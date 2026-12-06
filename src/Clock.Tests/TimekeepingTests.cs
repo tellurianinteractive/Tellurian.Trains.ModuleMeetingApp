@@ -100,4 +100,29 @@ public class TimekeepingTests
 
         Assert.AreEqual(TimeSpan.FromMinutes(2).TotalSeconds, clock.Elapsed.TotalSeconds, 0.001);
     }
+
+    [TestMethod]
+    public async Task TicksAndReadsInParallelSeeConsistentState()
+    {
+        var (clock, time) = CreateRunningClock(speed: 60);
+        using var _ = clock;
+        var minutes = new List<int>();
+
+        var ticking = Task.Run(() => RunFor(clock, time, TimeSpan.FromSeconds(600), TickInterval), TestContext.CancellationToken);
+        var reading = Task.Run(() =>
+        {
+            while (!ticking.IsCompleted)
+            {
+                var snapshot = clock.EventSnapshot;
+                var parts = snapshot.Time.Time.Time.Split(':');
+                minutes.Add(int.Parse(parts[0], CultureInfo.InvariantCulture) * 60 + int.Parse(parts[1], CultureInfo.InvariantCulture));
+            }
+        }, TestContext.CancellationToken);
+        await Task.WhenAll(ticking, reading);
+
+        Assert.AreEqual(TimeSpan.FromHours(10).TotalSeconds, clock.Elapsed.TotalSeconds, 0.001);
+        Assert.IsTrue(minutes.Zip(minutes.Skip(1)).All(pair => pair.Second >= pair.First), "The time read never goes backwards.");
+    }
+
+    public TestContext TestContext { get; set; } = null!;
 }

@@ -20,8 +20,8 @@ dotnet build src/Server/App.Server.csproj
 # Run the server (hosts both API and Blazor client)
 dotnet run --project src/Server/App.Server.csproj
 
-# Run tests (Microsoft.Testing.Platform, set in global.json)
-dotnet test --project src/Clock.Tests/Clock.Tests.csproj
+# Run all tests (Microsoft.Testing.Platform, set in global.json)
+dotnet test --solution "Module Meeting App.slnx"
 
 # Run a specific test
 dotnet test --project src/Clock.Tests/Clock.Tests.csproj --filter "FullyQualifiedName~TestMethodName"
@@ -50,7 +50,8 @@ src/
 ├── Client/      # Blazor WebAssembly frontend (SPA)
 ├── Clock/       # Core business logic library (clock state, timing)
 ├── Contract/    # Shared API data contracts (published to NuGet)
-└── Clock.Tests/ # MSTest unit tests
+├── Clock.Tests/ # MSTest unit tests of Clock and Contract
+└── Server.Tests/ # MSTest end-to-end tests of the HTTP API and event stream (WebApplicationFactory)
 ```
 
 ### Key Architectural Patterns
