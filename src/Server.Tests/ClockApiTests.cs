@@ -12,8 +12,14 @@ public class ClockApiTests
 
     public TestContext TestContext { get; set; } = null!;
 
+    // The factory creates its server on first use, which is not thread-safe: start it before tests run in parallel,
+    // or two tests may each get their own server.
     [ClassInitialize]
-    public static void Initialize(TestContext context) => Factory = new FastclockFactory();
+    public static void Initialize(TestContext context)
+    {
+        Factory = new FastclockFactory();
+        _ = Factory.Server;
+    }
 
     [ClassCleanup]
     public static void Cleanup() => Factory.Dispose();
