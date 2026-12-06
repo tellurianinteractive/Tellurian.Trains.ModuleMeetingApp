@@ -1,6 +1,6 @@
 ﻿namespace Tellurian.Trains.MeetingApp.Contracts;
 
-public class ClockUser
+public sealed class ClockUser
 {
     public string IPAddress { get; set; } = string.Empty;
     public string? UserName { get; set; } = string.Empty;

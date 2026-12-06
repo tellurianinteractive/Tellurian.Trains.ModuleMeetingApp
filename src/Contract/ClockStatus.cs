@@ -4,7 +4,7 @@
 /// Data for presentation of clock time and status.
 /// All data is in English-only. It is the clients responibility to make translations.
 /// </summary>
-public class ClockStatus
+public sealed class ClockStatus
 {
     /// <summary>
     /// Name of selected clock.

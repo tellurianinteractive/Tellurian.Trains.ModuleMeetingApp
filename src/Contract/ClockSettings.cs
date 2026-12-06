@@ -3,7 +3,7 @@ using Tellurian.Trains.MeetingApp.Contracts.Resources;
 
 namespace Tellurian.Trains.MeetingApp.Contracts;
 
-public class ClockSettings
+public sealed class ClockSettings
 {
     public const string UnknownUserName = "Unknown";
     public const string DemoClockName = "Demo";
