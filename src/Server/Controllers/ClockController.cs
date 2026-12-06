@@ -223,7 +223,7 @@ namespace Tellurian.Trains.MeetingApp.Server.Controllers
             if (Servers.Create(user, settings.AsSettings(), RemoteIpAddress))
             {
                 instance = Servers.Instance(clock);
-                if (instance is not null) return Create($"{Request.Host}/api/{clock}/settings", instance.Settings.AsApiContract());
+                if (instance is not null) return Created($"/api/clocks/{Uri.EscapeDataString(clock)}/settings", instance.Settings.AsApiContract());
             }
             return BadRequest(SettingsErrorMessage(clock));
         }
