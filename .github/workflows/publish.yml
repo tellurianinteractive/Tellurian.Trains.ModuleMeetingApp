@@ -197,17 +197,19 @@ jobs:
         env:
           VERSION: ${{ needs.decide.outputs.version }}
         run: |
-          expected=$(echo "$VERSION" | cut -d. -f1,2)
+          # The polling API reports the full server version (for example 4.0.1.0); /api/clocks/version has only two parts.
           for attempt in $(seq 1 20); do
-            actual=$(curl -sf "$WEB_APP_URL/api/clocks/version" | tr -d '"' || true)
-            if [ "$actual" = "$expected" ]; then
-              echo "The web app runs version $actual."
-              exit 0
-            fi
-            echo "Attempt $attempt: the web app reports '$actual', expected '$expected'."
+            actual=$(curl -sf "$WEB_APP_URL/api/clocks/Demo/Time" | jq -r '.serverVersionNumber' || true)
+            case "$actual" in
+              "$VERSION"|"$VERSION".*)
+                echo "The web app runs version $actual."
+                exit 0
+                ;;
+            esac
+            echo "Attempt $attempt: the web app reports '$actual', expected $VERSION."
             sleep 15
           done
-          echo "::error::The web app does not report version $expected."
+          echo "::error::The web app does not report version $VERSION."
           exit 1
 
   build:
