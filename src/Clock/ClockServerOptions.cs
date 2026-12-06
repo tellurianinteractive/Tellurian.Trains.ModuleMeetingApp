@@ -1,8 +1,4 @@
-﻿using System.Runtime.CompilerServices;
-
-[assembly: InternalsVisibleTo("Tellurian.Trains.Clocks.Tests")]
-
-namespace Tellurian.Trains.MeetingApp.Clocks;
+﻿namespace Tellurian.Trains.MeetingApp.Clocks;
 
 public sealed class ClockServerOptions
 {

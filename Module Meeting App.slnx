@@ -10,6 +10,7 @@
     <File Path="ZipAllDeployments.ps1" />
   </Folder>
   <Project Path="src/Client/App.Client.csproj" />
+  <Project Path="src/Client.Tests/Client.Tests.csproj" />
   <Project Path="src/Clock.Tests/Clock.Tests.csproj" />
   <Project Path="src/Clock/Clock.csproj" />
   <Project Path="src/Contract/Api.Contract.csproj" />

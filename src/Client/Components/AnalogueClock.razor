@@ -77,39 +77,13 @@
     [Parameter] public ClockStatus? Status { get; set; }
     [Parameter] public Registration? Registration { get; set; }
 
-    // The clock is as large as the space allows: the window width, or the window height minus the other content.
-    // Its size is scaled down when a message, a weekday or the QR code also needs space.
-    const string NormalSize = "min(100vw, (100vh - 300px) * 0.8)";
-    const string NormalDynamicSize = "min(100vw, (100dvh - 300px) * 0.8)";
-    const string MaximizedSize = "min(100vw, (100vh - 100px) * 0.97)";
-    const string MaximizedDynamicSize = "min(100vw, (100dvh - 100px) * 0.97)";
+    string ClockHeightStyle => AnalogueClockFace.HeightStyle(Status, Registration?.DisplayTimeMaximized == true);
 
-    bool IsMaximized => Registration?.DisplayTimeMaximized == true;
-
-    // dvh follows the visible height on phones; vh is the fallback for browsers without dvh.
-    string ClockHeightStyle =>
-        IsMaximized ?
-        $"height: {Height(MaximizedScaling, MaximizedSize)}; height: {Height(MaximizedScaling, MaximizedDynamicSize)}" :
-        $"height: {Height(NormalScaling, NormalSize)}; height: {Height(NormalScaling, NormalDynamicSize)}";
-
-    static string Height(double scaling, string size) => $"calc({scaling.ToString("0.###", CultureInfo.InvariantCulture)} * {size})";
-
-    double NormalScaling =>
-        (Status is null ? 1.0 : Status.ShowClockQrCode() ? 0.5 : Status.Message.Length > 50 ? 0.6 : Status.Message.Length > 0 ? 0.8 : 1.0) *
-        (Status is not null && Status.Weekday.Length > 0 ? 0.95 : 1.0);
-
-    double MaximizedScaling =>
-        (Status is null ? 1.0 : Status.ShowClockQrCode() ? 0.5 : Status.Message.Length > 50 ? 0.8 : Status.Message.Length > 0 ? 0.85 : 1.0) *
-        (Status is not null && Status.Weekday.Length > 0 ? 0.9 : 1.0);
-
-    MarkupString Hour => $"<use xlink:href=\"#handh\" class=\"h1\" transform=\"rotate({HourRotate(Status.Hours())})\" />".ToMarkup();
-    MarkupString Minute => $"<use xlink:href=\"#handm\" class=\"h1\" transform=\"rotate({MinuteRotate(Status.Minutes())})\" />".ToMarkup();
-    MarkupString Second => (Registration?.ShowSecondHand == true ? $"<use xlink:href=\"#hands\" class=\"h2\" transform=\"rotate({SecondRotate(Seconds)})\" />" : "").ToMarkup();
+    MarkupString Hour => $"<use xlink:href=\"#handh\" class=\"h1\" transform=\"rotate({AnalogueClockFace.HourRotation(Status)})\" />".ToMarkup();
+    MarkupString Minute => $"<use xlink:href=\"#handm\" class=\"h1\" transform=\"rotate({AnalogueClockFace.MinuteRotation(Status)})\" />".ToMarkup();
+    MarkupString Second => (Registration?.ShowSecondHand == true ? $"<use xlink:href=\"#hands\" class=\"h2\" transform=\"rotate({AnalogueClockFace.SecondRotation(Seconds)})\" />" : "").ToMarkup();
     MarkupString BackColor => (Status is null || Status.IsUnavailable ? "gray" : Status.IsRealtime ? "cornflowerblue" : Status.IsRunning ? "green" : "red").ToMarkup();
 
-    string HourRotate(double hours) => ((hours * 30.0) % 360).ToString("F1", CultureInfo.InvariantCulture);
-    string MinuteRotate(double minutes) => (minutes * 6.0).ToString("F1", CultureInfo.InvariantCulture);
-    string SecondRotate(double seconds) => ((seconds) * 6.0).ToString("F1", CultureInfo.InvariantCulture);
 
     // Like a station clock, the second hand starts at each minute pulse (a new minute from the server), sweeps the
     // 60 seconds slightly faster than a minute and waits at 12 for the next pulse. Positions follow the real time since

@@ -1,6 +1,6 @@
 ﻿namespace Tellurian.Trains.MeetingApp.Clocks;
 
-public class Settings
+public sealed class Settings
 {
     public static string DefaultName => "Demo";
     public static string DefaultPassword => "password";

@@ -2,9 +2,33 @@
 
 public static class LanguageExtensions
 {
-    public static bool IsLanguage(this string languague) => CultureInfo.CurrentCulture.TwoLetterISOLanguageName.Equals(languague, StringComparison.OrdinalIgnoreCase);
+    extension(string languague)
+    {
+        public bool IsLanguage() => CultureInfo.CurrentCulture.TwoLetterISOLanguageName.Equals(languague, StringComparison.OrdinalIgnoreCase);
+    }
 
-    public static bool IsLanguage(this Language language) => LanguageToTwoLetterISOLanguageNameMap[language].IsLanguage();
+    extension(Language language)
+    {
+        public bool IsLanguage() => LanguageToTwoLetterISOLanguageNameMap[language].IsLanguage();
+    }
+
+    extension(LocalizedString me)
+    {
+        [System.Diagnostics.CodeAnalysis.SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "Lower case is wanted for display, not for comparison.")]
+        public string ToLower() => me?.Value?.ToLowerInvariant() ?? string.Empty;
+    }
+
+    extension(CultureInfo culture)
+    {
+        public async Task<string> GetMarkdownAsync(string path, string pageName)
+        {
+            var specificCutureFileName = $"{path}/{pageName}.{culture.TwoLetterISOLanguageName}.md";
+            if (File.Exists(specificCutureFileName)) return await File.ReadAllTextAsync(specificCutureFileName).ConfigureAwait(false);
+            var defaultCultureFileName = $"{path}/{pageName}.md";
+            if (File.Exists(defaultCultureFileName)) return await File.ReadAllTextAsync(defaultCultureFileName).ConfigureAwait(false);
+            return string.Empty;
+        }
+    }
 
     public static bool IsDefaultLanguage => DefaultLanguage.IsLanguage();
     public static string DefaultLanguage => "en";
@@ -22,29 +46,5 @@ public static class LanguageExtensions
                  { Language.Czech, "cs" },
                  { Language.Slovenian, "sl" }
          };
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "Lower case is wanted for display, not for comparison.")]
-    public static string ToLower(this LocalizedString me) => me?.Value?.ToLowerInvariant() ?? string.Empty;
 
-    public async static Task<string> GetMarkdownAsync(this CultureInfo culture, string path, string pageName)
-    {
-        var specificCutureFileName = $"{path}/{pageName}.{culture.TwoLetterISOLanguageName}.md";
-        if (File.Exists(specificCutureFileName)) return await File.ReadAllTextAsync(specificCutureFileName).ConfigureAwait(false);
-        var defaultCultureFileName = $"{path}/{pageName}.md";
-        if (File.Exists(defaultCultureFileName)) return await File.ReadAllTextAsync(defaultCultureFileName).ConfigureAwait(false);
-        return string.Empty;
-    }
-}
-
-public enum Language
-{
-    Default,
-    English,
-    Swedish,
-    Danish,
-    Norwegian,
-    German,
-    Polish,
-    Dutch,
-    Czech,
-    Slovenian
 }

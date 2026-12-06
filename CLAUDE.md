@@ -50,7 +50,8 @@ src/
 ├── Client/      # Blazor WebAssembly frontend (SPA)
 ├── Clock/       # Core business logic library (clock state, timing)
 ├── Contract/    # Shared API data contracts (published to NuGet)
-├── Clock.Tests/ # MSTest unit tests of Clock and Contract
+├── Clock.Tests/  # MSTest unit tests of Clock and Contract
+├── Client.Tests/ # MSTest unit tests of the client's display logic and services
 └── Server.Tests/ # MSTest end-to-end tests of the HTTP API and event stream (WebApplicationFactory)
 ```
 

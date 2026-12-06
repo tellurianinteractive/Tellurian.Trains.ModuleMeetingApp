@@ -4,17 +4,23 @@ namespace Tellurian.Trains.MeetingApp.Client.Extensions;
 
 internal static class QrCoderExtensions
 {
-    public static string QRCode(this string text)
+    extension(string text)
     {
-        var png = text.AsPng();
-        return $"data:image/png;base64,{Convert.ToBase64String(png)}";
+        public string QRCode()
+        {
+            var png = text.AsPng();
+            return $"data:image/png;base64,{Convert.ToBase64String(png)}";
+        }
     }
 
-    private static byte[] AsPng(this string data)
+    extension(string data)
     {
-        using var qrGenerator = new QRCodeGenerator();
-        using var qrData = qrGenerator.CreateQrCode(data, QRCodeGenerator.ECCLevel.Q);
-        using var qrCode = new PngByteQRCode(qrData);
-        return qrCode.GetGraphic(40);
+        private byte[] AsPng()
+        {
+            using var qrGenerator = new QRCodeGenerator();
+            using var qrData = qrGenerator.CreateQrCode(data, QRCodeGenerator.ECCLevel.Q);
+            using var qrCode = new PngByteQRCode(qrData);
+            return qrCode.GetGraphic(40);
+        }
     }
 }

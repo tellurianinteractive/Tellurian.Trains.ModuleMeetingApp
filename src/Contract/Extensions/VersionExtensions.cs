@@ -2,8 +2,12 @@
 
 public static class VersionExtensions
 {
-    public static string VersionNumber(this Version me) => me.ToString();
-    public static string ComparableVersionNumber(this Version me) => $"{me.Major}.{me.Minor}";
-    public static string ThreeDigitsVersionNumber(this Version me) => $"{me.Major}.{me.Minor}.{me.Build}";
+    extension(Version me)
+    {
+        public string VersionNumber() => me.ToString();
 
+        public string ComparableVersionNumber() => $"{me.Major}.{me.Minor}";
+
+        public string ThreeDigitsVersionNumber() => $"{me.Major}.{me.Minor}.{me.Build}";
+    }
 }

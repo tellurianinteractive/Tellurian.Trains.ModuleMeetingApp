@@ -1,6 +1,6 @@
 ﻿namespace Tellurian.Trains.MeetingApp.Client.Model;
 
-public class Registration
+public sealed class Registration
 {
     public string? UserName { get; set; }
     public required string ClockName { get; set; }

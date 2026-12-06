@@ -19,6 +19,15 @@ In your brower settings, create an exception for clearing data on exit for the w
 This will keep your clock settings including your username and selected clock name.
 
 ## Releases
+### Release 4.0.2
+Release date: 2026-12-06
+
+Fixes:
+- **Generated passwords** for new clocks can contain every letter; J and W were missing.
+
+Maintenance:
+- Code and tests brought up to date with current .NET practice, and deployments now verify the exact version that was released.
+
 ### Release 4.0.1
 Release date: 2026-12-06
 

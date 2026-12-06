@@ -1,8 +1,4 @@
-﻿using System.Diagnostics;
-using System.Reflection;
-using System.Runtime.CompilerServices;
-
-[assembly: InternalsVisibleTo("Tellurian.Trains.MeetingApp.Clocks.Tests")]
+﻿using System.Reflection;
 
 namespace Tellurian.Trains.MeetingApp.Clocks.Implementations;
 
