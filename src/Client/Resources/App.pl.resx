@@ -533,7 +533,7 @@
     <value>Powód wstrzymania</value>
   </data>
   <data name="DayMode" xml:space="preserve">
-    <value>Dni jako</value>
+    <value>Pokaż dni jako</value>
   </data>
   <data name="Weekdays" xml:space="preserve">
     <value>Dni tygodnia</value>
@@ -542,7 +542,7 @@
     <value>Numery sesji</value>
   </data>
   <data name="StartSession" xml:space="preserve">
-    <value>Pierwsza sesja</value>
+    <value>Sesja początkowa</value>
   </data>
   <data name="SessionNumber" xml:space="preserve">
     <value>Sesja {0}</value>

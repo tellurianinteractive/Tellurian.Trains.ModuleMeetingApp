@@ -187,9 +187,9 @@
     <value>Játékszünet</value>
   </data>
   <data name="DayMode" xml:space="preserve">
-    <value>Napok</value>
+    <value>Napok megjelenítése</value>
   </data>
   <data name="StartSession" xml:space="preserve">
-    <value>Első menet</value>
+    <value>Kezdő menet</value>
   </data>
 </root>

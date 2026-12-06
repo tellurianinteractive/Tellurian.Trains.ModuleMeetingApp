@@ -187,9 +187,9 @@
     <value>Czas przerwy w grze</value>
   </data>
   <data name="DayMode" xml:space="preserve">
-    <value>Dni jako</value>
+    <value>Pokaż dni jako</value>
   </data>
   <data name="StartSession" xml:space="preserve">
-    <value>Pierwsza sesja</value>
+    <value>Sesja początkowa</value>
   </data>
 </root>

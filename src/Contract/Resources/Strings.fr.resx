@@ -187,9 +187,9 @@
     <value>Temps de pause</value>
   </data>
   <data name="DayMode" xml:space="preserve">
-    <value>Jours en</value>
+    <value>Affichage des jours</value>
   </data>
   <data name="StartSession" xml:space="preserve">
-    <value>Première session</value>
+    <value>Séance de départ</value>
   </data>
 </root>

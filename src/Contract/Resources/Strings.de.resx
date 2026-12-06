@@ -187,9 +187,9 @@
     <value>Spielpausenzeit</value>
   </data>
   <data name="DayMode" xml:space="preserve">
-    <value>Tage als</value>
+    <value>Tage anzeigen als</value>
   </data>
   <data name="StartSession" xml:space="preserve">
-    <value>Erste Session</value>
+    <value>Startsession</value>
   </data>
 </root>

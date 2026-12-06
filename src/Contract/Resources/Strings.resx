@@ -187,9 +187,9 @@
     <value>Break time</value>
   </data>
   <data name="DayMode" xml:space="preserve">
-    <value>Days as</value>
+    <value>Show days as</value>
   </data>
   <data name="StartSession" xml:space="preserve">
-    <value>Start session</value>
+    <value>Starting session</value>
   </data>
 </root>

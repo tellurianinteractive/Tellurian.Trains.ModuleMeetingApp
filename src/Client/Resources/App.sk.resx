@@ -553,7 +553,7 @@
     <value>Dôvod pozastavenia</value>
   </data>
   <data name="DayMode" xml:space="preserve">
-    <value>Dni ako</value>
+    <value>Zobraziť dni ako</value>
   </data>
   <data name="Weekdays" xml:space="preserve">
     <value>Dni v týždni</value>

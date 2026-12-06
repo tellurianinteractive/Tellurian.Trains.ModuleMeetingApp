@@ -1366,7 +1366,7 @@ namespace Tellurian.Trains.MeetingApp.Client.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Days as.
+        ///   Looks up a localized string similar to Show days as.
         /// </summary>
         public static string DayMode {
             get {
@@ -1393,7 +1393,7 @@ namespace Tellurian.Trains.MeetingApp.Client.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Start session.
+        ///   Looks up a localized string similar to Starting session.
         /// </summary>
         public static string StartSession {
             get {

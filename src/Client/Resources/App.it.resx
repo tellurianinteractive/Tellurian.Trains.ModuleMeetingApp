@@ -553,7 +553,7 @@
     <value>Motivo della pausa</value>
   </data>
   <data name="DayMode" xml:space="preserve">
-    <value>Giorni come</value>
+    <value>Mostra i giorni come</value>
   </data>
   <data name="Weekdays" xml:space="preserve">
     <value>Giorni della settimana</value>
@@ -562,7 +562,7 @@
     <value>Numeri di sessione</value>
   </data>
   <data name="StartSession" xml:space="preserve">
-    <value>Prima sessione</value>
+    <value>Sessione iniziale</value>
   </data>
   <data name="SessionNumber" xml:space="preserve">
     <value>Sessione {0}</value>

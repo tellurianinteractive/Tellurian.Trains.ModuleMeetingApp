@@ -187,9 +187,9 @@
     <value>Spelpaus tid</value>
   </data>
   <data name="DayMode" xml:space="preserve">
-    <value>Dagar som</value>
+    <value>Vis dagar som</value>
   </data>
   <data name="StartSession" xml:space="preserve">
-    <value>Første sesjon</value>
+    <value>Startsesjon</value>
   </data>
 </root>

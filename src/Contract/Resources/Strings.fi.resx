@@ -187,9 +187,9 @@
     <value>Pelin taukoaika</value>
   </data>
   <data name="DayMode" xml:space="preserve">
-    <value>Päivät</value>
+    <value>Päivien näyttö</value>
   </data>
   <data name="StartSession" xml:space="preserve">
-    <value>Ensimmäinen sessio</value>
+    <value>Aloitusajo</value>
   </data>
 </root>

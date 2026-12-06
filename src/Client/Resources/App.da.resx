@@ -533,7 +533,7 @@
     <value>Årsag til pause</value>
   </data>
   <data name="DayMode" xml:space="preserve">
-    <value>Dage som</value>
+    <value>Vis dage som</value>
   </data>
   <data name="Weekdays" xml:space="preserve">
     <value>Ugedage</value>
@@ -542,7 +542,7 @@
     <value>Sessionsnumre</value>
   </data>
   <data name="StartSession" xml:space="preserve">
-    <value>Første session</value>
+    <value>Startsession</value>
   </data>
   <data name="SessionNumber" xml:space="preserve">
     <value>Session {0}</value>

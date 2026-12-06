@@ -187,9 +187,9 @@
     <value>Herní přestávka</value>
   </data>
   <data name="DayMode" xml:space="preserve">
-    <value>Dny jako</value>
+    <value>Zobrazit dny jako</value>
   </data>
   <data name="StartSession" xml:space="preserve">
-    <value>Počáteční relace</value>
+    <value>Počáteční sezení</value>
   </data>
 </root>

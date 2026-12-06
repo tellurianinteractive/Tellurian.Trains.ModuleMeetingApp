@@ -553,18 +553,18 @@
     <value>Näytä sekuntiosoitin</value>
   </data>
   <data name="DayMode" xml:space="preserve">
-    <value>Päivät</value>
+    <value>Päivien näyttö</value>
   </data>
   <data name="Weekdays" xml:space="preserve">
     <value>Viikonpäivät</value>
   </data>
   <data name="Sessions" xml:space="preserve">
-    <value>Sessionumerot</value>
+    <value>Ajojen numerot</value>
   </data>
   <data name="StartSession" xml:space="preserve">
-    <value>Ensimmäinen sessio</value>
+    <value>Aloitusajo</value>
   </data>
   <data name="SessionNumber" xml:space="preserve">
-    <value>Sessio {0}</value>
+    <value>Ajo {0}</value>
   </data>
 </root>

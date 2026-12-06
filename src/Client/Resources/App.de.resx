@@ -554,16 +554,16 @@ Uhreinstellungen zu ändern</value>
     <value>Grund für die Unterbrechung</value>
   </data>
   <data name="DayMode" xml:space="preserve">
-    <value>Tage als</value>
+    <value>Tage anzeigen als</value>
   </data>
   <data name="Weekdays" xml:space="preserve">
     <value>Wochentage</value>
   </data>
   <data name="Sessions" xml:space="preserve">
-    <value>Sessionsnummern</value>
+    <value>Sessionnummern</value>
   </data>
   <data name="StartSession" xml:space="preserve">
-    <value>Erste Session</value>
+    <value>Startsession</value>
   </data>
   <data name="SessionNumber" xml:space="preserve">
     <value>Session {0}</value>

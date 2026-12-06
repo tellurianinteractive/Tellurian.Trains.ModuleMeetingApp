@@ -553,7 +553,7 @@
     <value>Szüneteltetés oka</value>
   </data>
   <data name="DayMode" xml:space="preserve">
-    <value>Napok</value>
+    <value>Napok megjelenítése</value>
   </data>
   <data name="Weekdays" xml:space="preserve">
     <value>Hét napjai</value>
@@ -562,7 +562,7 @@
     <value>Menetszámok</value>
   </data>
   <data name="StartSession" xml:space="preserve">
-    <value>Első menet</value>
+    <value>Kezdő menet</value>
   </data>
   <data name="SessionNumber" xml:space="preserve">
     <value>{0}. menet</value>

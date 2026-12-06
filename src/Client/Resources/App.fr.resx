@@ -553,18 +553,18 @@
     <value>Raison de la pause</value>
   </data>
   <data name="DayMode" xml:space="preserve">
-    <value>Jours en</value>
+    <value>Affichage des jours</value>
   </data>
   <data name="Weekdays" xml:space="preserve">
     <value>Jours de la semaine</value>
   </data>
   <data name="Sessions" xml:space="preserve">
-    <value>Numéros de session</value>
+    <value>Numéros de séance</value>
   </data>
   <data name="StartSession" xml:space="preserve">
-    <value>Première session</value>
+    <value>Séance de départ</value>
   </data>
   <data name="SessionNumber" xml:space="preserve">
-    <value>Session {0}</value>
+    <value>Séance {0}</value>
   </data>
 </root>
