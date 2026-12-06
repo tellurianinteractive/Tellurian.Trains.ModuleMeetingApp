@@ -9,6 +9,7 @@ internal static class ClientServicesExtensions
             services.AddSingleton(TimeProvider.System);
             services.AddScoped<IRegistrationsService, RegistrationsService>();
             services.AddScoped<IToastService, ToastService>();
+            services.AddScoped<IAppUpdateService, AppUpdateService>();
             return services;
         }
     }

@@ -1,7 +1,7 @@
 ﻿namespace Tellurian.Trains.MeetingApp.Client.Tests;
 
 [TestClass]
-public class RegistrationExtensionsTests
+public sealed class RegistrationExtensionsTests
 {
     private static Registration Registration(string? userName = "Station", string? password = "secret", string display = "Digital") =>
         new() { UserName = userName, ClockName = "Demo", ClockPassword = password, Theme = "Dark", Display = display };

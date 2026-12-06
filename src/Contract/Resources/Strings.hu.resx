@@ -186,4 +186,10 @@
   <data name="BreakTime" xml:space="preserve">
     <value>Játékszünet</value>
   </data>
+  <data name="DayMode" xml:space="preserve">
+    <value>Napok</value>
+  </data>
+  <data name="StartSession" xml:space="preserve">
+    <value>Első menet</value>
+  </data>
 </root>

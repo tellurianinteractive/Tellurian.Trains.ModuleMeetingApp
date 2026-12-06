@@ -266,5 +266,23 @@ namespace Tellurian.Trains.MeetingApp.Contracts.Resources {
                 return ResourceManager.GetString("UserPassword", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Days as.
+        /// </summary>
+        public static string DayMode {
+            get {
+                return ResourceManager.GetString("DayMode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Start session.
+        /// </summary>
+        public static string StartSession {
+            get {
+                return ResourceManager.GetString("StartSession", resourceCulture);
+            }
+        }
     }
 }

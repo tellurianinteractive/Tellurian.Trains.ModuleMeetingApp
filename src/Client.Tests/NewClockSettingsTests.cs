@@ -1,7 +1,7 @@
 ﻿namespace Tellurian.Trains.MeetingApp.Client.Tests;
 
 [TestClass]
-public class NewClockSettingsTests
+public sealed class NewClockSettingsTests
 {
     [TestMethod]
     public void NewClockHasUniqueNameAndGeneratedPasswords()

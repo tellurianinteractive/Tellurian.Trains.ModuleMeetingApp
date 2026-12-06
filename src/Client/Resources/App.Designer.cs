@@ -1364,5 +1364,50 @@ namespace Tellurian.Trains.MeetingApp.Client.Resources {
                 return ResourceManager.GetString("YouAreNotAuthorizedToStopTheClock", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Days as.
+        /// </summary>
+        public static string DayMode {
+            get {
+                return ResourceManager.GetString("DayMode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Weekdays.
+        /// </summary>
+        public static string Weekdays {
+            get {
+                return ResourceManager.GetString("Weekdays", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Session numbers.
+        /// </summary>
+        public static string Sessions {
+            get {
+                return ResourceManager.GetString("Sessions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Start session.
+        /// </summary>
+        public static string StartSession {
+            get {
+                return ResourceManager.GetString("StartSession", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Session {0}.
+        /// </summary>
+        public static string SessionNumber {
+            get {
+                return ResourceManager.GetString("SessionNumber", resourceCulture);
+            }
+        }
     }
 }

@@ -8,6 +8,7 @@
 
 @inject IClocksService ClocksService
 @inject IClockEventsClient EventsClient
+@inject IAppUpdateService Updates
 @inject IJSRuntime JS
 @inject IRegistrationsService RegistrationService
 @inject IStringLocalizer<App> Localizer
@@ -33,11 +34,11 @@
     }
     else
     {
-        @if (Status.Weekday.HasValue())
+        @if (Status.HasDayText())
         {
             <div class="day-text">
                 <div class="@Status.StatusClass()">
-                    @Localizer[Status.Weekday]
+                    @Status.DayText(Localizer)
                 </div>
             </div>
         }
@@ -157,7 +158,7 @@
     string? ErrorMessage;
 
     readonly CancellationTokenSource Closing = new();
-    CancellationTokenSource? Connection;
+    ClockEventsFollower? Follower;
     DotNetObjectReference<Clock>? SelfReference;
     IJSObjectReference? Module;
     IJSObjectReference? VisibilityListener;
@@ -195,51 +196,42 @@
     }
 
     /// <summary>
-    /// Reads the clock's events and reconnects when the connection is lost, until the page is closed.
-    /// Every connection starts with a full snapshot, so the status is rebuilt from scratch each time.
+    /// Follows the clock's events until the page is closed. Every connection starts with a full snapshot,
+    /// so the status is rebuilt from scratch each time.
     /// </summary>
     private async Task ReadEventsAsync()
     {
-        var retryDelay = ReconnectDelay.First;
-        while (!Closing.IsCancellationRequested)
+        Follower = new ClockEventsFollower(EventsClient);
+        var builder = new ClockStatusBuilder();
+        try
         {
-            using var connection = CancellationTokenSource.CreateLinkedTokenSource(Closing.Token);
-            Connection = connection;
-            var builder = new ClockStatusBuilder();
-            try
+            await foreach (var following in Follower.FollowAsync(ClockName, Registration?.UserName, ClientVersion.VersionNumber, Closing.Token))
             {
-                await foreach (var clockEvent in EventsClient.ReadAsync(ClockName, Registration?.UserName, ClientVersion.VersionNumber, connection.Token))
+                switch (following)
                 {
-                    if (builder.Apply(clockEvent) && builder.Build() is { } status)
-                    {
-                        Status = status;
-                        retryDelay = ReconnectDelay.First;
+                    case ClockUnavailable:
+                        Status = new ClockStatus { Name = ClockName, IsUnavailable = true };
                         await InvokeAsync(StateHasChanged);
-                    }
+                        break;
+                    case ClockEvent clockEvent:
+                        if (clockEvent is ClockConnectedEvent connected)
+                        {
+                            builder = new ClockStatusBuilder();
+                            // A release restarts the server, so the stream reconnects and tells the new server version.
+                            await Updates.UpdateIfOlderThanAsync(connected.ServerVersion, Closing.Token);
+                        }
+                        if (builder.Apply(clockEvent) && builder.Build() is { } status)
+                        {
+                            Status = status;
+                            await InvokeAsync(StateHasChanged);
+                        }
+                        break;
                 }
             }
-            catch (OperationCanceledException) when (connection.IsCancellationRequested)
-            {
-                if (Closing.IsCancellationRequested) return;
-                continue; // Reconnect at once, for example when the page became visible again.
-            }
-            catch (Exception ex) when (ex is HttpRequestException or TimeoutException or JsonException)
-            {
-                // The clock is unavailable; shown below, and retried after a delay.
-            }
-
-            Status = new ClockStatus { Name = ClockName, IsUnavailable = true };
-            await InvokeAsync(StateHasChanged);
-            try
-            {
-                await Task.Delay(retryDelay, connection.Token);
-                retryDelay = ReconnectDelay.After(retryDelay);
-            }
-            catch (OperationCanceledException)
-            {
-                if (Closing.IsCancellationRequested) return;
-                retryDelay = ReconnectDelay.First;
-            }
+        }
+        catch (OperationCanceledException) when (Closing.IsCancellationRequested)
+        {
+            // The page is closed.
         }
     }
 
@@ -250,7 +242,7 @@
     [JSInvokable]
     public Task OnPageVisibleAsync()
     {
-        Connection?.Cancel();
+        Follower?.ReconnectNow();
         return Task.CompletedTask;
     }
 

@@ -15,9 +15,9 @@ public class ClockStatus
     /// </summary>
     public string Weekday { get; set; } = string.Empty;
     /// <summary>
-    /// Number of the game's session or day: the <see cref="Weekday"/> counted from the clock's start weekday, so 1 on
-    /// the start weekday and one more after each midnight. 0 when the clock has no weekdays (days are not used, so no
-    /// session number can be determined) or runs in realtime.
+    /// Session number when the clock counts sessions instead of weekdays: the clock's start session, one more after
+    /// each midnight. A clock has either a session number or a <see cref="Weekday"/>, never both: 0 when the clock uses
+    /// weekdays or no days, or runs in realtime.
     /// </summary>
     public int Session { get; set; }
     /// <summary>

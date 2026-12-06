@@ -52,9 +52,11 @@ A point in game time:
 
     public record GameTime(int Session, Weekday Weekday, string Time);   // Time = "HH:mm"
 
-- Session 0: the clock has no weekdays.
-- Otherwise Session counts 1, 2, 3... from the start weekday, with no upper limit,
-  and Weekday names the actual day.
+- A game time has either a session number or a weekday, never both, depending on the clock's day mode:
+  - Sessions: Session counts from the clock's start session (1 to 14), one more after each midnight,
+    with no upper limit. Weekday is NoDay.
+  - Weekdays: Weekday names the actual day. Session is 0.
+  - No days (weekday mode with start weekday NoDay): Session is 0 and Weekday is NoDay.
 
 
 Events

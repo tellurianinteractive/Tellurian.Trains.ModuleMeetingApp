@@ -8,6 +8,9 @@ public static class EnumExtensions
     public static IEnumerable<(int value, string display)> Weekdays => 
         Enum.GetValues<Weekday>().Select(v => ((int)v, v.ToString()));
 
+    public static IEnumerable<int> Sessions =>
+        Enumerable.Range(1, ClockSettings.MaxStartSession);
+
     public static IEnumerable<(int value, string display)> PauseReasons => 
         Enum.GetValues<PauseReason>().Select(v => ((int)v, v.ToString()));
 

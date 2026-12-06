@@ -10,6 +10,7 @@ public class ClockSettings
     public const string DemoClockPassword = "password";
     public const string DefaultTheme = "Dark";
     public const string DefaultDisplay = "Digital";
+    public const int MaxStartSession = 14;
 
     /// <summary>
     /// Name of clock. If a non-extisting clock name is given, a new clock instance is created.
@@ -37,6 +38,18 @@ public class ClockSettings
     /// </summary>
     [Display(Name = nameof(StartWeekday), ResourceType = typeof(Strings))]
     public string StartWeekday { get; set; } = "0";
+    /// <summary>
+    /// How the game counts its days: "0" for weekdays (<see cref="StartWeekday"/>), "1" for session numbers
+    /// (<see cref="StartSession"/>). Values are defined in <see cref="Models.DayMode"/>.
+    /// </summary>
+    [Display(Name = nameof(DayMode), ResourceType = typeof(Strings))]
+    public string DayMode { get; set; } = "0";
+    /// <summary>
+    /// The session number, 1 to <see cref="MaxStartSession"/>, that the game starts at when <see cref="DayMode"/> is sessions.
+    /// </summary>
+    [Display(Name = nameof(StartSession), ResourceType = typeof(Strings))]
+    [Range(1, MaxStartSession, ErrorMessageResourceName = "InvalidRange", ErrorMessageResourceType = typeof(Strings))]
+    public string StartSession { get; set; } = "1";
     /// <summary>
     /// The game start time.
     /// </summary>

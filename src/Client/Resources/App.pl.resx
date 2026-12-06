@@ -532,4 +532,19 @@
   <data name="PauseReason" xml:space="preserve">
     <value>Powód wstrzymania</value>
   </data>
+  <data name="DayMode" xml:space="preserve">
+    <value>Dni jako</value>
+  </data>
+  <data name="Weekdays" xml:space="preserve">
+    <value>Dni tygodnia</value>
+  </data>
+  <data name="Sessions" xml:space="preserve">
+    <value>Numery sesji</value>
+  </data>
+  <data name="StartSession" xml:space="preserve">
+    <value>Pierwsza sesja</value>
+  </data>
+  <data name="SessionNumber" xml:space="preserve">
+    <value>Sesja {0}</value>
+  </data>
 </root>

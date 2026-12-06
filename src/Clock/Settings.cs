@@ -13,6 +13,8 @@ public sealed class Settings
     public bool IsRunning { get; set; }
     public bool IsRealtime { get; set; }
     public Weekday? StartWeekday { get; set; }
+    public DayMode DayMode { get; set; }
+    public int? StartSession { get; set; }
     public TimeSpan? StartTime { get; set; } = DefaultStartTime;
     public TimeSpan FastTime { get; set; } = DefaultStartTime;
     public TimeSpan RealTime { get; set; }

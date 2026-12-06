@@ -50,13 +50,11 @@ internal static class ClockServerEventExtensions
             new(TimeKind.Game, me.GameTimeOf(me.FastTime));
 
         /// <summary>
-        /// A game day and time as <see cref="GameTime"/>: the session counts days from the start weekday, and is 0
-        /// when the clock has no weekdays.
+        /// A game day and time as <see cref="GameTime"/>: with session numbers the session counts days from the start
+        /// session and there is no weekday; with weekdays the session is 0. Without either, both are empty.
         /// </summary>
         private GameTime GameTimeOf(TimeSpan dayAndTime) =>
-            me.StartWeekday == Weekday.NoDay ?
-            new(0, Weekday.NoDay, dayAndTime.TimeOfDay().AsTime()) :
-            new(dayAndTime.Days - (int)me.StartWeekday + 1, (Weekday)dayAndTime.WeekdayNumber(), dayAndTime.TimeOfDay().AsTime());
+            new(me.SessionOf(dayAndTime), me.WeekdayOf(dayAndTime), dayAndTime.TimeOfDay().AsTime());
 
         /// <summary>
         /// The game time of the break: the coming one, or the one the clock has stopped at.

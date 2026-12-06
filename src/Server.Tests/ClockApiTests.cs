@@ -4,7 +4,7 @@
 /// The HTTP API of the running server, end to end. Each test creates its own clock, so tests can run in parallel.
 /// </summary>
 [TestClass]
-public class ClockApiTests
+public sealed class ClockApiTests
 {
     private const string AdministratorPassword = "secret";
     private const string UserPassword = "user";

@@ -186,4 +186,10 @@
   <data name="BreakTime" xml:space="preserve">
     <value>Herní přestávka</value>
   </data>
+  <data name="DayMode" xml:space="preserve">
+    <value>Dny jako</value>
+  </data>
+  <data name="StartSession" xml:space="preserve">
+    <value>Počáteční relace</value>
+  </data>
 </root>

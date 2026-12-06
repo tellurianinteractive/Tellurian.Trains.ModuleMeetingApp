@@ -3,7 +3,7 @@
 namespace Tellurian.Trains.MeetingApp.Clocks.Tests;
 
 [TestClass]
-public class SerializationTests
+public sealed class SerializationTests
 {
     [TestMethod]
     public void ClockStatusSerilizeAndDeSerialize()

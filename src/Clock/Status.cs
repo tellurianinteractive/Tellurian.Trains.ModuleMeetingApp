@@ -15,8 +15,8 @@ public sealed record Status
     /// </summary>
     public Weekday Weekday { get; init; } = Weekday.NoDay;
     /// <summary>
-    /// Number of the game's session or day: 1 on the start weekday, one more after each midnight.
-    /// 0 when the clock has no weekdays (days are not used) or runs in realtime.
+    /// Session number when the clock counts sessions instead of weekdays: the start session, one more after each
+    /// midnight. 0 when the clock uses weekdays or no days, or runs in realtime.
     /// </summary>
     public int Session { get; init; }
     /// <summary>

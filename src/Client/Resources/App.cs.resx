@@ -552,4 +552,19 @@
   <data name="PauseReason" xml:space="preserve">
     <value>Důvod pozastavení</value>
   </data>
+  <data name="DayMode" xml:space="preserve">
+    <value>Dny jako</value>
+  </data>
+  <data name="Weekdays" xml:space="preserve">
+    <value>Dny v týdnu</value>
+  </data>
+  <data name="Sessions" xml:space="preserve">
+    <value>Čísla relací</value>
+  </data>
+  <data name="StartSession" xml:space="preserve">
+    <value>Počáteční relace</value>
+  </data>
+  <data name="SessionNumber" xml:space="preserve">
+    <value>Relace {0}</value>
+  </data>
 </root>

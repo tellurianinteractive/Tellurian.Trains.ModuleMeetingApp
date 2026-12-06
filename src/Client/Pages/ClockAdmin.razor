@@ -74,15 +74,39 @@
         </div>
         &nbsp;&nbsp;
         <div class="form-group">
-            <label for="weekday">@Localizer["Weekday"]</label>
-            <InputSelect Class="form-control" id="weekday" @bind-Value="@Settings.StartWeekday" disabled="@IsDisabled">
-                @foreach (var item in Extensions.EnumExtensions.Weekdays)
-                {
-                    <option value="@item.value">@Localizer[item.display]</option>
-                }
+            <label for="daymode">@Localizer["DayMode"]</label>
+            <InputSelect Class="form-control" id="daymode" @bind-Value="@Settings.DayMode" disabled="@IsDisabled">
+                <option value="0">@Localizer["Weekdays"]</option>
+                <option value="1">@Localizer["Sessions"]</option>
             </InputSelect>
-            <ValidationMessage For="@(() => Settings.StartWeekday)" />
         </div>
+        &nbsp;&nbsp;
+        @if (Settings.DayMode == "1")
+        {
+            <div class="form-group">
+                <label for="session">@Localizer["StartSession"]</label>
+                <InputSelect Class="form-control" id="session" @bind-Value="@Settings.StartSession" disabled="@IsDisabled">
+                    @foreach (var session in Extensions.EnumExtensions.Sessions)
+                    {
+                        <option value="@session">@string.Format(CultureInfo.CurrentCulture, Localizer["SessionNumber"].Value, session)</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="@(() => Settings.StartSession)" />
+            </div>
+        }
+        else
+        {
+            <div class="form-group">
+                <label for="weekday">@Localizer["Weekday"]</label>
+                <InputSelect Class="form-control" id="weekday" @bind-Value="@Settings.StartWeekday" disabled="@IsDisabled">
+                    @foreach (var item in Extensions.EnumExtensions.Weekdays)
+                    {
+                        <option value="@item.value">@Localizer[item.display]</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="@(() => Settings.StartWeekday)" />
+            </div>
+        }
     </div>
     <div class="input-group input-group-lg">
         <div class="form-group">

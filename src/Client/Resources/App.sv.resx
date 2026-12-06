@@ -552,4 +552,19 @@
   <data name="PauseReason" xml:space="preserve">
     <value>Orsak till paus</value>
   </data>
+  <data name="DayMode" xml:space="preserve">
+    <value>Dagar som</value>
+  </data>
+  <data name="Weekdays" xml:space="preserve">
+    <value>Veckodagar</value>
+  </data>
+  <data name="Sessions" xml:space="preserve">
+    <value>Sessionsnummer</value>
+  </data>
+  <data name="StartSession" xml:space="preserve">
+    <value>Första session</value>
+  </data>
+  <data name="SessionNumber" xml:space="preserve">
+    <value>Session {0}</value>
+  </data>
 </root>

@@ -1,7 +1,7 @@
 ﻿namespace Tellurian.Trains.MeetingApp.Clocks.Tests;
 
 [TestClass]
-public class SecondHandTests
+public sealed class SecondHandTests
 {
     [TestMethod]
     [DataRow(1.0, 60.0)]

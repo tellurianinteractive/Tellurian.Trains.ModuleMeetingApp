@@ -3,7 +3,7 @@
 namespace Tellurian.Trains.MeetingApp.Clocks.Tests;
 
 [TestClass]
-public class ClockServerTests
+public sealed class ClockServerTests
 {
     readonly IOptions<ClockServerOptions> Options = Microsoft.Extensions.Options.Options.Create(new ClockServerOptions());
     private static readonly DateTimeOffset Now = new(2022, 12, 1, 12, 0, 0, TimeSpan.Zero);

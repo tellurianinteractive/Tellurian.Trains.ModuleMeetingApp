@@ -88,8 +88,15 @@ public sealed class ClockStatusBuilder
 
     private static double DurationHours(GameTime start, GameTime end)
     {
-        var duration = TimeSpan.FromDays(end.Session - start.Session) + TimeOf(end) - TimeOf(start);
-        if (duration < TimeSpan.Zero) duration += TimeSpan.FromDays(1); // Without weekdays, a session over midnight.
+        var hasWeekdays = start.Weekday != Weekday.NoDay && end.Weekday != Weekday.NoDay;
+        var days =
+            start.Session > 0 ? end.Session - start.Session :
+            hasWeekdays ? ((int)end.Weekday - (int)start.Weekday + 7) % 7 :
+            0;
+        var duration = TimeSpan.FromDays(days) + TimeOf(end) - TimeOf(start);
+        // A duration is at least an hour. With weekdays, a whole week ends on the start weekday;
+        // without days, a session over midnight ends at an earlier time of day.
+        if (duration <= TimeSpan.Zero) duration += TimeSpan.FromDays(hasWeekdays ? 7 : 1);
         return duration.TotalHours;
     }
 

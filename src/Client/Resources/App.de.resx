@@ -553,4 +553,19 @@ Uhreinstellungen zu ändern</value>
   <data name="PauseReason" xml:space="preserve">
     <value>Grund für die Unterbrechung</value>
   </data>
+  <data name="DayMode" xml:space="preserve">
+    <value>Tage als</value>
+  </data>
+  <data name="Weekdays" xml:space="preserve">
+    <value>Wochentage</value>
+  </data>
+  <data name="Sessions" xml:space="preserve">
+    <value>Sessionsnummern</value>
+  </data>
+  <data name="StartSession" xml:space="preserve">
+    <value>Erste Session</value>
+  </data>
+  <data name="SessionNumber" xml:space="preserve">
+    <value>Session {0}</value>
+  </data>
 </root>

@@ -1,6 +1,8 @@
 # Release Notes
 ## Updating old client
-If you get the message **Invalid Client** you need to update it.
+From release 4.1.0 the app updates itself: an open clock loads a new release within seconds after the server is updated.
+
+With an older version, or if the update does not come through, you may get the message **Invalid Client** and need to update it.
 The reason is that the version that has been cached by your browser is not longer valid.
 To fix it, do one of the following:
 - If you run it in a browser you need to do a *hard reload*, 
@@ -19,6 +21,22 @@ In your brower settings, create an exception for clearing data on exit for the w
 This will keep your clock settings including your username and selected clock name.
 
 ## Releases
+### Release 4.1.0
+Release date: 2026-12-06
+
+Features:
+- **The app updates itself.** When a new release is deployed, an open clock notices the new server version and loads the new release within seconds. A hard reload or clearing browser data is no longer needed.
+  This works from 4.1.0 onwards: a client still running 4.0.2 or older gets 4.1.0 the usual way, at its next visit or reload.
+- **Session numbers instead of weekdays.** A new clock setting, *Days as*, chooses between weekdays and session numbers. With session numbers, the day drop-down offers Session 1 to 14, and the clock shows *Session 3* where it otherwise shows the weekday. The session number goes up by one at midnight, like a weekday.
+
+API and Open API:
+- **Clock settings** have two new fields: `dayMode` ("0" weekdays, "1" session numbers) and `startSession` ("1" to "14"). Clients that do not send them get weekdays, as before.
+- **A game time has either a session number or a weekday, never both.** `session` is now only set when the clock counts session numbers, and `weekday` is then empty (`NoDay`). With weekdays, `session` is 0. Before, `session` also counted the days from the start weekday.
+- **`ClockEventsFollower`** in the NuGet package follows a clock's event stream and connects again whenever the connection is lost, waiting longer after each failure. The built-in client uses it.
+
+Maintenance:
+- The clock's event stream and the rest of the API always go to the network and are never handled by the offline cache.
+
 ### Release 4.0.2
 Release date: 2026-12-06
 

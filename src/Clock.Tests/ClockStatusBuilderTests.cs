@@ -5,7 +5,7 @@
 /// present the clock as before.
 /// </summary>
 [TestClass]
-public class ClockStatusBuilderTests
+public sealed class ClockStatusBuilderTests
 {
     private const string Password = "password";
     private static readonly DateTimeOffset Now = DateTimeOffset.Parse("2022-12-01T12:00:00Z", CultureInfo.InvariantCulture);
@@ -78,6 +78,26 @@ public class ClockStatusBuilderTests
     public void ClockOverMidnightWithoutWeekdays()
     {
         using var clock = CreateClock(s => { s.StartWeekday = null; s.StartTime = TimeSpan.FromHours(20); });
+        AssertSameAsPolling(clock);
+    }
+
+    [TestMethod]
+    [DataRow(20, 12)]
+    [DataRow(20, 30)]
+    [DataRow(6, 168)]
+    public void ClockWithWeekdaysOverMidnight(int startHour, int durationHours)
+    {
+        using var clock = CreateClock(s => { s.StartTime = TimeSpan.FromHours(startHour); s.Duration = TimeSpan.FromHours(durationHours); });
+        AssertSameAsPolling(clock);
+    }
+
+    [TestMethod]
+    [DataRow(6, 12)]
+    [DataRow(20, 12)]
+    [DataRow(20, 60)]
+    public void ClockWithSessionNumbers(int startHour, int durationHours)
+    {
+        using var clock = CreateClock(s => { s.DayMode = DayMode.Sessions; s.StartSession = 14; s.StartTime = TimeSpan.FromHours(startHour); s.Duration = TimeSpan.FromHours(durationHours); });
         AssertSameAsPolling(clock);
     }
 

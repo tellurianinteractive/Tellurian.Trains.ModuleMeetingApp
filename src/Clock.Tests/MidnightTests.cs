@@ -1,9 +1,9 @@
 namespace Tellurian.Trains.MeetingApp.Clocks.Tests;
 
 [TestClass]
-public class MidnightTests
+public sealed class MidnightTests
 {
-    private static ClockServer CreateClock(TimeSpan startTime, Weekday weekday, TimeSpan? breakTime = null, TimeSpan? overriddenTime = null)
+    private static ClockServer CreateClock(TimeSpan startTime, Weekday weekday, TimeSpan? breakTime = null, TimeSpan? overriddenTime = null, int? startSession = null)
     {
         var options = Microsoft.Extensions.Options.Options.Create(new ClockServerOptions
         {
@@ -16,6 +16,8 @@ public class MidnightTests
         {
             StartTime = startTime,
             StartWeekday = weekday,
+            DayMode = startSession.HasValue ? DayMode.Sessions : DayMode.Weekdays,
+            StartSession = startSession,
             Speed = 60,
             Duration = TimeSpan.FromHours(12),
             BreakTime = breakTime,
@@ -44,20 +46,32 @@ public class MidnightTests
     [TestMethod]
     public void SessionAdvancesAtMidnight()
     {
-        using var target = CreateClock(new TimeSpan(23, 50, 0), Weekday.Friday);
+        using var target = CreateClock(new TimeSpan(23, 50, 0), Weekday.NoDay, startSession: 14);
         TickMinutes(target, 9);
-        Assert.AreEqual(1, target.Status.AsApiContract().Session);
+        Assert.AreEqual(14, target.Status.AsApiContract().Session);
         TickMinutes(target, 6);
-        Assert.AreEqual(2, target.Status.AsApiContract().Session);
+        Assert.AreEqual(15, target.Status.AsApiContract().Session);
     }
 
     [TestMethod]
-    public void SessionContinuesAfterSunday()
+    public void SessionNumbersHaveNoWeekday()
+    {
+        using var target = CreateClock(new TimeSpan(23, 30, 0), Weekday.Friday, startSession: 2);
+        Assert.AreEqual(Weekday.NoDay, target.Status.Weekday);
+        Assert.AreEqual(string.Empty, target.Status.AsApiContract().Weekday);
+        TickMinutes(target, 45);
+        Assert.AreEqual(string.Empty, target.Status.AsApiContract().Weekday);
+        Assert.AreEqual(3, target.Status.AsApiContract().Session);
+    }
+
+    [TestMethod]
+    public void WeekdaysHaveNoSessionNumber()
     {
         using var target = CreateClock(new TimeSpan(23, 30, 0), Weekday.Sunday);
+        Assert.AreEqual(0, target.Status.AsApiContract().Session);
         TickMinutes(target, 45);
         Assert.AreEqual(Weekday.Monday, target.Status.Weekday);
-        Assert.AreEqual(2, target.Status.AsApiContract().Session);
+        Assert.AreEqual(0, target.Status.AsApiContract().Session);
     }
 
     [TestMethod]

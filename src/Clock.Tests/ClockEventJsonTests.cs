@@ -3,15 +3,15 @@
 namespace Tellurian.Trains.MeetingApp.Clocks.Tests;
 
 [TestClass]
-public class ClockEventJsonTests
+public sealed class ClockEventJsonTests
 {
     private static readonly TimeSpan Offset = TimeSpan.FromHours(1);
-    private static readonly GameTime Monday0600 = new(1, Weekday.Monday, "06:00");
+    private static readonly GameTime Monday0600 = new(0, Weekday.Monday, "06:00");
 
     public static IEnumerable<object[]> AllEvents =>
     [
         [new ClockConnectedEvent("Demo", "3.10.0", "192.168.1.10", 20), ClockEventNames.Connected],
-        [new ClockConfigurationEvent(false, 6.0, Monday0600, new GameTime(2, Weekday.Tuesday, "18:00"), new GameTime(1, Weekday.Monday, "12:00"),
+        [new ClockConfigurationEvent(false, 6.0, Monday0600, new GameTime(0, Weekday.Tuesday, "18:00"), new GameTime(0, Weekday.Monday, "12:00"),
             new ScheduledPause(new DateTimeOffset(2026, 12, 5, 12, 30, 0, Offset), PauseReason.Lunch, new DateTimeOffset(2026, 12, 5, 13, 30, 0, Offset)),
             new DateTimeOffset(2026, 12, 5, 15, 10, 0, Offset), true), ClockEventNames.Configuration],
         [new ClockStateEvent(ClockState.Stopped, "Station Munkeröd", StopReason.Derailment), ClockEventNames.State],
@@ -71,9 +71,9 @@ public class ClockEventJsonTests
     [TestMethod]
     public void TimeIsSerializedAsAgreedInSchema()
     {
-        var json = ClockEventJson.Serialize(new ClockTimeEvent(TimeKind.Game, new GameTime(1, Weekday.Monday, "09:41")));
+        var json = ClockEventJson.Serialize(new ClockTimeEvent(TimeKind.Game, new GameTime(3, Weekday.NoDay, "09:41")));
 
-        Assert.AreEqual("""{"kind":"Game","time":{"session":1,"weekday":"Monday","time":"09:41"}}""", json);
+        Assert.AreEqual("""{"kind":"Game","time":{"session":3,"weekday":"NoDay","time":"09:41"}}""", json);
     }
 
     [TestMethod]

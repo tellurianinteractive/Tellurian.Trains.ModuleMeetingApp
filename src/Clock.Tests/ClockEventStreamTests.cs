@@ -4,7 +4,7 @@ using System.Reflection;
 namespace Tellurian.Trains.MeetingApp.Clocks.Tests;
 
 [TestClass]
-public class ClockEventStreamTests
+public sealed class ClockEventStreamTests
 {
     private const string Password = "password";
     private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(5);

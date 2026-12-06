@@ -4,7 +4,12 @@
 self.importScripts('./service-worker-assets.js');
 self.addEventListener('install', event => event.waitUntil(onInstall(event)));
 self.addEventListener('activate', event => event.waitUntil(onActivate(event)));
-self.addEventListener('fetch', event => event.respondWith(onFetch(event)));
+self.addEventListener('fetch', event => {
+    // The API, including the clock's event stream, needs the server and goes straight to the network. A service worker
+    // serving the never-ending event stream would also keep its version active, so a new version could not take over.
+    if (new URL(event.request.url).pathname.startsWith('/api/')) return;
+    event.respondWith(onFetch(event));
+});
 
 const cacheNamePrefix = 'offline-cache-';
 const cacheName = `${cacheNamePrefix}${self.assetsManifest.version}`;
@@ -20,6 +25,9 @@ async function onInstall(event) {
         .filter(asset => !offlineAssetsExclude.some(pattern => pattern.test(asset.url)))
         .map(asset => new Request(asset.url, { integrity: asset.hash, cache: 'no-cache' }));
     await caches.open(cacheName).then(cache => cache.addAll(assetsRequests));
+
+    // Activate the new version at once instead of when all tabs are closed; the page reloads when it takes over.
+    self.skipWaiting();
 }
 
 async function onActivate(event) {
@@ -30,6 +38,9 @@ async function onActivate(event) {
     await Promise.all(cacheKeys
         .filter(key => key.startsWith(cacheNamePrefix) && key !== cacheName)
         .map(key => caches.delete(key)));
+
+    // Take over the open pages, so they reload into the new version.
+    await self.clients.claim();
 }
 
 async function onFetch(event) {

@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace Tellurian.Trains.MeetingApp.Clocks.Tests;
 
 [TestClass]
-public class AppsettingsTests
+public sealed class AppsettingsTests
 {
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true, Converters = { new TimeSpanConverter() } };
 

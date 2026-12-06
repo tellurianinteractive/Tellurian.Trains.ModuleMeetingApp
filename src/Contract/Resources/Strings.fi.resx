@@ -186,4 +186,10 @@
   <data name="BreakTime" xml:space="preserve">
     <value>Pelin taukoaika</value>
   </data>
+  <data name="DayMode" xml:space="preserve">
+    <value>Päivät</value>
+  </data>
+  <data name="StartSession" xml:space="preserve">
+    <value>Ensimmäinen sessio</value>
+  </data>
 </root>

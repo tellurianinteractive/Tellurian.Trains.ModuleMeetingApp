@@ -186,4 +186,10 @@
   <data name="BreakTime" xml:space="preserve">
     <value>Czas przerwy w grze</value>
   </data>
+  <data name="DayMode" xml:space="preserve">
+    <value>Dni jako</value>
+  </data>
+  <data name="StartSession" xml:space="preserve">
+    <value>Pierwsza sesja</value>
+  </data>
 </root>

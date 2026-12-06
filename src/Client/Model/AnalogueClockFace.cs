@@ -32,7 +32,7 @@ public static class AnalogueClockFace
             status.Message.Length > LongMessageLength ? (isMaximized ? 0.8 : 0.6) :
             status.Message.Length > 0 ? (isMaximized ? 0.85 : 0.8) :
             1.0;
-        var forWeekday = status is not null && status.Weekday.Length > 0 ? (isMaximized ? 0.9 : 0.95) : 1.0;
+        var forWeekday = status.HasDayText() ? (isMaximized ? 0.9 : 0.95) : 1.0;
         return forContent * forWeekday;
     }
 

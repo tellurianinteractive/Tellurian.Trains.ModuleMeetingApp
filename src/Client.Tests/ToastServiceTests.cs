@@ -1,7 +1,7 @@
 ﻿namespace Tellurian.Trains.MeetingApp.Client.Tests;
 
 [TestClass]
-public class ToastServiceTests
+public sealed class ToastServiceTests
 {
     [TestMethod]
     public void ToastIsShownForTwoSeconds()

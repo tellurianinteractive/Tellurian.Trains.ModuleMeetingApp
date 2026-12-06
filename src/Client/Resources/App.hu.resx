@@ -552,4 +552,19 @@
   <data name="PauseReason" xml:space="preserve">
     <value>Szüneteltetés oka</value>
   </data>
+  <data name="DayMode" xml:space="preserve">
+    <value>Napok</value>
+  </data>
+  <data name="Weekdays" xml:space="preserve">
+    <value>Hét napjai</value>
+  </data>
+  <data name="Sessions" xml:space="preserve">
+    <value>Menetszámok</value>
+  </data>
+  <data name="StartSession" xml:space="preserve">
+    <value>Első menet</value>
+  </data>
+  <data name="SessionNumber" xml:space="preserve">
+    <value>{0}. menet</value>
+  </data>
 </root>

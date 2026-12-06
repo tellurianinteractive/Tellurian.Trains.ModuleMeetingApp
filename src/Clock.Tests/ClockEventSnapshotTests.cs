@@ -1,7 +1,7 @@
 ﻿namespace Tellurian.Trains.MeetingApp.Clocks.Tests;
 
 [TestClass]
-public class ClockEventSnapshotTests
+public sealed class ClockEventSnapshotTests
 {
     private const string Password = "password";
     // Thursday 13:00 in the clock's time zone, Central Europe (UTC+1 in December).
@@ -36,7 +36,7 @@ public class ClockEventSnapshotTests
         var snapshot = target.EventSnapshot;
 
         Assert.AreEqual(new ClockStateEvent(ClockState.NotStarted), snapshot.State);
-        Assert.AreEqual(new ClockTimeEvent(TimeKind.Game, new GameTime(1, Weekday.Monday, "06:00")), snapshot.Time);
+        Assert.AreEqual(new ClockTimeEvent(TimeKind.Game, new GameTime(0, Weekday.Monday, "06:00")), snapshot.Time);
         Assert.AreEqual(new ClockMessageEvent(string.Empty), snapshot.Message);
     }
 
@@ -49,8 +49,8 @@ public class ClockEventSnapshotTests
 
         Assert.IsFalse(configuration.IsRealtime);
         Assert.AreEqual(60, configuration.Speed);
-        Assert.AreEqual(new GameTime(1, Weekday.Monday, "06:00"), configuration.Start);
-        Assert.AreEqual(new GameTime(1, Weekday.Monday, "18:00"), configuration.End);
+        Assert.AreEqual(new GameTime(0, Weekday.Monday, "06:00"), configuration.Start);
+        Assert.AreEqual(new GameTime(0, Weekday.Monday, "18:00"), configuration.End);
         Assert.IsNull(configuration.BreakAt);
         Assert.IsNull(configuration.ScheduledPause);
         // 12 game hours at speed 60 take 12 real minutes.
@@ -58,11 +58,23 @@ public class ClockEventSnapshotTests
     }
 
     [TestMethod]
-    public void SessionOverMidnightEndsInNextSession()
+    public void SessionOverMidnightEndsOnNextWeekday()
     {
         using var target = CreateClock(s => s.StartTime = TimeSpan.FromHours(20));
 
-        Assert.AreEqual(new GameTime(2, Weekday.Tuesday, "08:00"), target.EventSnapshot.Configuration.End);
+        Assert.AreEqual(new GameTime(0, Weekday.Tuesday, "08:00"), target.EventSnapshot.Configuration.End);
+    }
+
+    [TestMethod]
+    public void SessionNumbersHaveNoWeekday()
+    {
+        using var target = CreateClock(s => { s.DayMode = DayMode.Sessions; s.StartSession = 3; s.StartTime = TimeSpan.FromHours(20); });
+
+        var configuration = target.EventSnapshot.Configuration;
+
+        Assert.AreEqual(new GameTime(3, Weekday.NoDay, "20:00"), configuration.Start);
+        Assert.AreEqual(new GameTime(4, Weekday.NoDay, "08:00"), configuration.End);
+        Assert.AreEqual(new ClockTimeEvent(TimeKind.Game, new GameTime(3, Weekday.NoDay, "20:00")), target.EventSnapshot.Time);
     }
 
     [TestMethod]
@@ -80,7 +92,7 @@ public class ClockEventSnapshotTests
 
         TickMinutes(target, 41);
 
-        Assert.AreEqual(new ClockTimeEvent(TimeKind.Game, new GameTime(1, Weekday.Monday, "06:41")), target.EventSnapshot.Time);
+        Assert.AreEqual(new ClockTimeEvent(TimeKind.Game, new GameTime(0, Weekday.Monday, "06:41")), target.EventSnapshot.Time);
     }
 
     [TestMethod]
@@ -123,11 +135,11 @@ public class ClockEventSnapshotTests
     public void ClockAtBreakTellsBreakTime()
     {
         using var target = CreateClock(s => s.BreakTime = new TimeSpan(6, 30, 0));
-        Assert.AreEqual(new GameTime(1, Weekday.Monday, "06:30"), target.EventSnapshot.Configuration.BreakAt);
+        Assert.AreEqual(new GameTime(0, Weekday.Monday, "06:30"), target.EventSnapshot.Configuration.BreakAt);
 
         TickMinutes(target, 30);
 
-        Assert.AreEqual(new ClockStateEvent(ClockState.Break, BreakAt: new GameTime(1, Weekday.Monday, "06:30")), target.EventSnapshot.State);
+        Assert.AreEqual(new ClockStateEvent(ClockState.Break, BreakAt: new GameTime(0, Weekday.Monday, "06:30")), target.EventSnapshot.State);
     }
 
     [TestMethod]
@@ -217,7 +229,7 @@ public class ClockEventSnapshotTests
 
         Assert.HasCount(2, changes);
         Assert.AreEqual(new ClockStateEvent(ClockState.Running), changes[0]);
-        Assert.AreEqual(new ClockTimeEvent(TimeKind.Game, new GameTime(1, Weekday.Monday, "06:01")), changes[1]);
+        Assert.AreEqual(new ClockTimeEvent(TimeKind.Game, new GameTime(0, Weekday.Monday, "06:01")), changes[1]);
     }
 
     [TestMethod]

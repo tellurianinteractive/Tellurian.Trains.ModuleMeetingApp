@@ -186,4 +186,10 @@
   <data name="BreakTime" xml:space="preserve">
     <value>Tijd voor spelpauze</value>
   </data>
+  <data name="DayMode" xml:space="preserve">
+    <value>Dagen als</value>
+  </data>
+  <data name="StartSession" xml:space="preserve">
+    <value>Eerste sessie</value>
+  </data>
 </root>

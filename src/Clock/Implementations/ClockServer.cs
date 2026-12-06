@@ -107,10 +107,10 @@ public sealed partial class ClockServer : IDisposable, IClock
     internal string? StoppingUser { get; private set; }
     internal TimeSpan? BreakTime { get; private set; }
     internal Weekday StartWeekday { get; private set; }
+    internal DayMode DayMode { get; private set; }
     internal Weekday Weekday =>
         IsRealtime ? (Weekday)RealDayAndTime.WeekdayNumber() :
-        StartWeekday == Weekday.NoDay ? Weekday.NoDay :
-        (Weekday)FastTime.WeekdayNumber();
+        WeekdayOf(FastTime);
     internal string AdministratorPassword { get; set; }
     internal string UserPassword { get; set; }
     internal TimeSpan StartDayAndTime { get; set; }
@@ -118,9 +118,16 @@ public sealed partial class ClockServer : IDisposable, IClock
     internal TimeSpan Duration { get; set; }
     internal TimeSpan Elapsed { get; private set; }
     internal TimeSpan FastTime => StartDayAndTime + Elapsed;
-    // The fast time's days start at the start weekday's number and count each midnight.
-    // Without weekdays (NoDay), days are not used, so no session number can be determined.
-    internal int Session => IsRealtime || StartWeekday == Weekday.NoDay ? 0 : FastTime.Days - (int)StartWeekday + 1;
+    internal int StartSession => DayMode == DayMode.Sessions ? StartDayAndTime.Days : 1;
+    internal int Session => IsRealtime ? 0 : SessionOf(FastTime);
+
+    // The fast time's days start at the start weekday's or start session's number and count each midnight.
+    // A clock has either a session number or a weekday, never both; without either, days are not used.
+    internal int SessionOf(TimeSpan dayAndTime) => DayMode == DayMode.Sessions ? dayAndTime.Days : 0;
+
+    internal Weekday WeekdayOf(TimeSpan dayAndTime) =>
+        DayMode == DayMode.Sessions || StartWeekday == Weekday.NoDay ? Weekday.NoDay :
+        (Weekday)dayAndTime.WeekdayNumber();
     internal TimeSpan Time { get { return IsRealtime ? RealDayAndTime : FastTime; } }
     internal TimeSpan RealEndDayAndTime => RealDayAndTime + TimeSpan.FromHours((Duration - Elapsed).TotalHours / Speed);
     internal TimeSpan RealEndAndDayTimeWithPause => RealEndDayAndTime + (PauseDayAndTime.HasValue && PauseDayAndTime.Value < RealEndDayAndTime ? PauseDuration : TimeSpan.Zero);
@@ -275,7 +282,7 @@ public sealed partial class ClockServer : IDisposable, IClock
         if (!string.IsNullOrWhiteSpace(settings.AdministratorPassword)) AdministratorPassword = settings.AdministratorPassword;
         if (!string.IsNullOrWhiteSpace(settings.UserPassword)) UserPassword = settings.UserPassword;
         IsRealtime = settings.IsRealtime;
-        StartDayAndTime = SetStartDayAndTime(settings.StartTime, settings.StartWeekday);
+        StartDayAndTime = SetStartDayAndTime(settings);
         Speed = settings.Speed ?? Speed;
         Duration = settings.Duration ?? Duration;
         PauseTime = settings.PauseTime;
@@ -291,10 +298,12 @@ public sealed partial class ClockServer : IDisposable, IClock
         }
         if (settings.IsRunning) TryStartTick(StoppingUser, AdministratorPassword); else { StopTick(); }
 
-        TimeSpan SetStartDayAndTime(TimeSpan? startTime, Weekday? startDay)
+        TimeSpan SetStartDayAndTime(Settings settings)
         {
-            StartWeekday = startDay ?? Weekday.NoDay;
-            return new((int)(StartWeekday), startTime?.Hours ?? Options.StartTime.Hours, startTime?.Minutes ?? Options.StartTime.Minutes, 0);
+            DayMode = settings.DayMode;
+            StartWeekday = DayMode == DayMode.Sessions ? Weekday.NoDay : settings.StartWeekday ?? Weekday.NoDay;
+            var startTime = settings.StartTime;
+            return new(settings.StartDay, startTime?.Hours ?? Options.StartTime.Hours, startTime?.Minutes ?? Options.StartTime.Minutes, 0);
         }
 
         return true;

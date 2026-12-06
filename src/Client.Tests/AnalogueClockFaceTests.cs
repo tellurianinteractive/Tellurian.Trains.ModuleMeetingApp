@@ -1,7 +1,7 @@
 ﻿namespace Tellurian.Trains.MeetingApp.Client.Tests;
 
 [TestClass]
-public class AnalogueClockFaceTests
+public sealed class AnalogueClockFaceTests
 {
     private static ClockStatus Status(string time = "06:00", string message = "", string weekday = "", bool isRunning = true, bool isElapsed = true) =>
         new() { Time = time, Message = message, Weekday = weekday, IsRunning = isRunning, IsElapsed = isElapsed };

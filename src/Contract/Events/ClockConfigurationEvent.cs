@@ -7,8 +7,8 @@
 /// <param name="Speed">Clock speed, where values over 1 are faster than real time.</param>
 /// <param name="Start">Game time when the session starts.</param>
 /// <param name="End">
-/// Game time when the session ends. A session longer than 24 hours has a higher <see cref="GameTime.Session"/> than
-/// <paramref name="Start"/>.
+/// Game time when the session ends. Over midnight, it has the next <see cref="GameTime.Session"/> or
+/// <see cref="GameTime.Weekday"/>.
 /// </param>
 /// <param name="BreakAt">Game time when the clock stops for a break, or null if not set.</param>
 /// <param name="ScheduledPause">Pause set to start at a real time, or null if not set.</param>

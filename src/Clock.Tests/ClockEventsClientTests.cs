@@ -1,7 +1,7 @@
 ﻿namespace Tellurian.Trains.MeetingApp.Clocks.Tests;
 
 [TestClass]
-public class ClockEventsClientTests
+public sealed class ClockEventsClientTests
 {
     private const string Connected = "event: connected\ndata: {\"clockName\":\"Demo\",\"serverVersion\":\"3.10.0\",\"hostAddress\":\"192.168.1.10\",\"heartbeatSeconds\":1}\n\n";
     private const string Heartbeat = "event: heartbeat\ndata: {\"serverTime\":\"2026-12-05T10:12:20+01:00\"}\n\n";
@@ -18,7 +18,7 @@ public class ClockEventsClientTests
         handler.Stream.Write(": keep-alive\n\n");
         handler.Stream.Write("event: future\ndata: {\"value\":1}\n\n");
         handler.Stream.Write("event: state\ndata: {\"state\":\"Stopped\",\"stoppedBy\":\"Station Munkeröd\",\"stopReason\":\"Derailment\"}\n\n");
-        handler.Stream.Write("event: time\ndata: {\"kind\":\"Game\",\"time\":{\"session\":1,\"weekday\":\"Monday\",\"time\":\"09:41\"}}\n\n");
+        handler.Stream.Write("event: time\ndata: {\"kind\":\"Game\",\"time\":{\"session\":0,\"weekday\":\"Monday\",\"time\":\"09:41\"}}\n\n");
         handler.Stream.Complete();
 
         var events = await ReadAllAsync(new ClockEventsClient(handler.Client), cancellationToken: TestContext.CancellationToken);
@@ -26,7 +26,7 @@ public class ClockEventsClientTests
         Assert.HasCount(3, events);
         Assert.AreEqual(new ClockConnectedEvent("Demo", "3.10.0", "192.168.1.10", 20), events[0]);
         Assert.AreEqual(new ClockStateEvent(ClockState.Stopped, "Station Munkeröd", StopReason.Derailment), events[1]);
-        Assert.AreEqual(new ClockTimeEvent(TimeKind.Game, new GameTime(1, Weekday.Monday, "09:41")), events[2]);
+        Assert.AreEqual(new ClockTimeEvent(TimeKind.Game, new GameTime(0, Weekday.Monday, "09:41")), events[2]);
     }
 
     [TestMethod]

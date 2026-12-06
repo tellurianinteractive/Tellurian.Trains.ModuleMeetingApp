@@ -552,4 +552,19 @@
   <data name="ShowSecondsHand" xml:space="preserve">
     <value>Näytä sekuntiosoitin</value>
   </data>
+  <data name="DayMode" xml:space="preserve">
+    <value>Päivät</value>
+  </data>
+  <data name="Weekdays" xml:space="preserve">
+    <value>Viikonpäivät</value>
+  </data>
+  <data name="Sessions" xml:space="preserve">
+    <value>Sessionumerot</value>
+  </data>
+  <data name="StartSession" xml:space="preserve">
+    <value>Ensimmäinen sessio</value>
+  </data>
+  <data name="SessionNumber" xml:space="preserve">
+    <value>Sessio {0}</value>
+  </data>
 </root>

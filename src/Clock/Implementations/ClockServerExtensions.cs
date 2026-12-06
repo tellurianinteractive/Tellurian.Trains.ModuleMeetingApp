@@ -43,6 +43,8 @@ internal static class ClockServerExtensions
                 Speed = me.Speed,
                 StartTime = me.StartTime,
                 StartWeekday = me.StartWeekday,
+                DayMode = me.DayMode,
+                StartSession = me.StartSession,
                 UserPassword = me.UserPassword
             };
 

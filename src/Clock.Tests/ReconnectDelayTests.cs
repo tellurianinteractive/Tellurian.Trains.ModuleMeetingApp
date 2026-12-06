@@ -1,7 +1,7 @@
-﻿namespace Tellurian.Trains.MeetingApp.Client.Tests;
+﻿namespace Tellurian.Trains.MeetingApp.Clocks.Tests;
 
 [TestClass]
-public class ReconnectDelayTests
+public sealed class ReconnectDelayTests
 {
     private static readonly int[] ExpectedSeconds = [5, 10, 20, 40, 80, 120, 120];
 
