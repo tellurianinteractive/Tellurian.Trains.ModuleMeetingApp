@@ -19,6 +19,16 @@ In your brower settings, create an exception for clearing data on exit for the w
 This will keep your clock settings including your username and selected clock name.
 
 ## Releases
+### Release 4.0.1
+Release date: 2026-12-06
+
+Fixes:
+- **Creating a clock** no longer reports that the clock name is already taken when the clock was in fact created.
+- **Clock state** is always read and changed as a whole, so a clock is never seen half-way through being started, stopped or changed.
+
+API and Open API:
+- **Creating a clock** with `POST /api/clocks/create` returns *201 Created* with the clock settings, as documented, instead of *409 Conflict*.
+
 ### Release 4.0.0
 Release date: 2026-12-05
 
