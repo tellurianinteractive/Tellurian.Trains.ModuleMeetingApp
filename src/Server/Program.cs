@@ -2,8 +2,7 @@
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddMvc();
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllers();
 builder.Services.AddRazorPages();
 builder.Services.Configure<ClockServerOptions>(builder.Configuration.GetSection(nameof(ClockServerOptions)));
 builder.Services.AddSingleton(TimeProvider.System);

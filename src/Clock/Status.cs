@@ -4,7 +4,7 @@
 /// Data for presentation of clock time and status.
 /// All data is in English-only. It is the clients responibility to make translations.
 /// </summary>
-public record Status
+public sealed record Status
 {
     /// <summary>
     /// Name of selected clock.

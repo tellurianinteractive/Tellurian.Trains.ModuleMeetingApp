@@ -8,6 +8,6 @@
     <ProjectReference Include="..\Contract\Api.Contract.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="Implementations\" />
+    <InternalsVisibleTo Include="Tellurian.Trains.MeetingApp.Clocks.Tests" />
   </ItemGroup>
 </Project>
