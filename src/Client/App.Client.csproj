@@ -23,6 +23,9 @@
     <PackageReference Include="Microsoft.Extensions.Localization" Version="11.0.0" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Tellurian.Trains.MeetingApp.Client.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Clock\Clock.csproj" />
     <ProjectReference Include="..\Contract\Api.Contract.csproj" />
   </ItemGroup>

@@ -41,7 +41,7 @@
                 </div>
             </div>
         }
-        @if (Registration.IsAnalouge())
+        @if (Registration.IsAnalogue())
         {
             <AnalogueClock Status="@Status" Registration=@Registration />
         }
@@ -156,8 +156,6 @@
     StoppingClockModel stopClockModel = new StoppingClockModel();
     string? ErrorMessage;
 
-    static readonly TimeSpan MinimumRetryDelay = TimeSpan.FromSeconds(5);
-    static readonly TimeSpan MaximumRetryDelay = TimeSpan.FromMinutes(2);
     readonly CancellationTokenSource Closing = new();
     CancellationTokenSource? Connection;
     DotNetObjectReference<Clock>? SelfReference;
@@ -202,7 +200,7 @@
     /// </summary>
     private async Task ReadEventsAsync()
     {
-        var retryDelay = MinimumRetryDelay;
+        var retryDelay = ReconnectDelay.First;
         while (!Closing.IsCancellationRequested)
         {
             using var connection = CancellationTokenSource.CreateLinkedTokenSource(Closing.Token);
@@ -215,7 +213,7 @@
                     if (builder.Apply(clockEvent) && builder.Build() is { } status)
                     {
                         Status = status;
-                        retryDelay = MinimumRetryDelay;
+                        retryDelay = ReconnectDelay.First;
                         await InvokeAsync(StateHasChanged);
                     }
                 }
@@ -235,12 +233,12 @@
             try
             {
                 await Task.Delay(retryDelay, connection.Token);
-                retryDelay = retryDelay * 2 > MaximumRetryDelay ? MaximumRetryDelay : retryDelay * 2;
+                retryDelay = ReconnectDelay.After(retryDelay);
             }
             catch (OperationCanceledException)
             {
                 if (Closing.IsCancellationRequested) return;
-                retryDelay = MinimumRetryDelay;
+                retryDelay = ReconnectDelay.First;
             }
         }
     }

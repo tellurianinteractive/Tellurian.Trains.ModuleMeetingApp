@@ -11,9 +11,3 @@ public enum PauseReason
     DoneForToday,
     HallIsClosing,
 }
-
-public static class PauseReasonExtensions
-{
-    public static bool Is(this string value, PauseReason reason) =>
-        reason.ToString().Equals(value, StringComparison.OrdinalIgnoreCase);
-}

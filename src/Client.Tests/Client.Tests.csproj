@@ -1,0 +1,13 @@
+﻿<Project Sdk="MSTest.Sdk/4.5.3">
+  <PropertyGroup>
+    <TargetFramework>$(AppTargetFramework)</TargetFramework>
+    <RootNamespace>Tellurian.Trains.MeetingApp.Client.Tests</RootNamespace>
+    <AssemblyName>Tellurian.Trains.MeetingApp.Client.Tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Client\App.Client.csproj" />
+  </ItemGroup>
+</Project>

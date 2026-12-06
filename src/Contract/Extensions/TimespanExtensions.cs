@@ -2,18 +2,26 @@
 
 public static class TimespanExtensions
 {
-
-    public static string AsTime(this TimeSpan me)
+    extension(TimeSpan me)
     {
-        return me.ToString(@"hh\:mm", CultureInfo.InvariantCulture);
+        public string AsTime()
+        {
+            return me.ToString(@"hh\:mm", CultureInfo.InvariantCulture);
+        }
     }
 
-    public static string AsTimeOrEmpty(this TimeSpan? me)
+    extension(TimeSpan? me)
     {
-        if (me.HasValue && me.Value > TimeSpan.Zero) return me.Value.AsTime();
-        return string.Empty;
+        public string AsTimeOrEmpty()
+        {
+            if (me.HasValue && me.Value > TimeSpan.Zero) return me.Value.AsTime();
+            return string.Empty;
+        }
     }
 
-    public static TimeSpan? AsTotalHours(this double? hours) =>
-        hours.HasValue ? TimeSpan.FromHours(hours.Value) : null;
+    extension(double? hours)
+    {
+        public TimeSpan? AsTotalHours() =>
+            hours.HasValue ? TimeSpan.FromHours(hours.Value) : null;
+    }
 }
