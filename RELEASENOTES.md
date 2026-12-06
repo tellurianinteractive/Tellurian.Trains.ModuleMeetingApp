@@ -30,7 +30,6 @@ Fixes:
 
 API and Open API:
 - **The NuGet package's read-me** describes `ClockEventsFollower` and how session numbers and weekdays are sent.
-- **`ClockSettings`, `ClockStatus`, `ClockUser` and `ErrorMessage` are sealed.** Code that only uses them is not affected; a class that inherits from one of them no longer compiles.
 
 Maintenance:
 - More tests: session numbers and weekdays through the HTTP API, `ClockEventsFollower` against a running server, and the clock's day text.
