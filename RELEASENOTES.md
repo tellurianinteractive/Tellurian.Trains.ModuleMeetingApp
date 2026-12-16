@@ -20,7 +20,40 @@ If you want to keep your clock settings, you need to change your browsers integr
 In your brower settings, create an exception for clearing data on exit for the web site *https:[]()//fastclock.azurewebsites.net*.
 This will keep your clock settings including your username and selected clock name.
 
+## Supported platforms
+Fastclock is built on .NET 11 and supports the platforms that Microsoft supports for .NET 11.
+The servers for Linux are for now built on .NET 10, see release 4.1.2.
+
+**Clock app** (phones, tablets and computers):
+- A current web browser: Chrome, Edge, Firefox or Safari, on Android, iOS, iPadOS, Windows, macOS or Linux.
+
+**Fastclock server for local meetings:**
+
+| Computer | Operating system | Zip |
+|---|---|---|
+| Windows PC | Windows 11, or Windows 10 versions that Microsoft still supports | `fastclock-win-x64.zip` |
+| Windows on ARM | Windows 11 | `fastclock-win-arm64.zip` |
+| Raspberry Pi 3, 4 or 5 | Raspberry Pi OS 64-bit, Debian 13 or Ubuntu 22.04 or newer | `fastclock-linux-arm64.zip` |
+| Raspberry Pi 2 or newer | Raspberry Pi OS 32-bit, Debian 13 or Ubuntu 22.04 or newer | `fastclock-linux-arm.zip` |
+| Mac with Intel processor | macOS 15 or newer | `fastclock-osx-x64.zip` |
+
+Raspberry Pi Zero, Pi 1 and other ARMv6 devices cannot run .NET.
+Run `getconf LONG_BIT` on a Raspberry Pi to see if the operating system is 64 or 32 bits:
+the kernel can be 64 bits also when the operating system is 32 bits.
+
 ## Releases
+### Release 4.1.2
+Release date: 2026-12-16
+
+Fixes:
+- **The server on Raspberry Pi** did not start up properly from release 3.9.0, while 3.8.1 worked. The servers for Linux are built on .NET 10 again, as 3.8.1 was. All other servers and the app in the cloud stay on .NET 11.
+
+Download and upgrade:
+- **Fastclock in the cloud** at <https://fastclock.azurewebsites.net> needs no download. It already runs 4.1.2, and open clocks update themselves.
+- **Fastclock server for local meetings**: download the zip for your computer from the assets below, see *Supported platforms* above.
+  To upgrade, stop the server, keep a copy of your *appsettings.json*, unzip the new version and copy your *appsettings.json* back. 4.1.2 has no new settings since 4.0.0.
+- **NuGet package** `Tellurian.Trains.MeetingApp.Contracts` 4.1.2 is on nuget.org, unchanged except for the version.
+
 ### Release 4.1.1
 Release date: 2026-12-06
 

@@ -109,6 +109,16 @@ jobs:
       - name: Test
         run: dotnet test --solution "Module Meeting App.slnx" -c Release --no-build
 
+      # The Linux server zips are built for .NET 10, see Directory.Build.props.
+      - name: Install the .NET 10 WebAssembly build tools
+        run: dotnet workload install wasm-tools-net10
+
+      # Restore explicitly, so the client is not built against the assets that the .NET 11 build restored.
+      - name: Build the server for .NET 10
+        run: |
+          dotnet restore src/Server/App.Server.csproj -p:AppTargetFramework=net10.0
+          dotnet build src/Server/App.Server.csproj -c Release --no-restore -p:AppTargetFramework=net10.0 -p:ContinuousIntegrationBuild=true
+
   nuget:
     name: Publish NuGet package
     needs: [decide, test]
@@ -231,12 +241,17 @@ jobs:
       - name: Restore workloads
         run: dotnet workload restore --project src/Server/App.Server.csproj
 
+      # The Linux server zips are built for .NET 10, see Directory.Build.props.
+      - name: Install the .NET 10 WebAssembly build tools
+        if: startsWith(matrix.rid, 'linux-')
+        run: dotnet workload install wasm-tools-net10
+
       - name: Publish ${{ matrix.rid }}
-        run: >
-          dotnet publish src/Server/App.Server.csproj
-          -c Release
-          -r ${{ matrix.rid }}
-          -p:OpenApiGenerateDocuments=false
+        env:
+          APP_TARGET_FRAMEWORK: ${{ startsWith(matrix.rid, 'linux-') && 'net10.0' || 'net11.0' }}
+        run: |
+          dotnet restore src/Server/App.Server.csproj -r ${{ matrix.rid }} -p:AppTargetFramework=$APP_TARGET_FRAMEWORK
+          dotnet publish src/Server/App.Server.csproj -c Release -r ${{ matrix.rid }} --no-restore -p:AppTargetFramework=$APP_TARGET_FRAMEWORK -p:OpenApiGenerateDocuments=false
 
       - name: Upload artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

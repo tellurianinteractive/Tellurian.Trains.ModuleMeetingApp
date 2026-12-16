@@ -28,7 +28,14 @@ dotnet test --project src/Clock.Tests/Clock.Tests.csproj --filter "FullyQualifie
 
 # Publish a self-contained single-file server zip (RIDs: win-x64, win-arm64, linux-arm, linux-arm64, osx-x64)
 dotnet publish src/Server/App.Server.csproj -c Release -r win-x64
+
+# The Linux zips are built for .NET 10 (the 3.9–4.1.1 .NET 11 server did not work on a Raspberry Pi where 3.8.1 did).
+# Needs the wasm-tools-net10 workload; restore explicitly, else the client may use .NET 11 assets
+dotnet restore src/Server/App.Server.csproj -r linux-arm64 -p:AppTargetFramework=net10.0
+dotnet publish src/Server/App.Server.csproj -c Release -r linux-arm64 --no-restore -p:AppTargetFramework=net10.0
 ```
+
+`AppTargetFramework=net10.0` (Directory.Build.props) also switches the framework packages to `FrameworkPackageVersion` 10.0.x. Code must compile on .NET 10 too: CI builds the server for it. C# 15 closed records and unions get their compiler types from `src/Contract/CompilerServicesPolyfills.cs` there; use `#if NET11_0_OR_GREATER` for .NET 11-only APIs.
 
 ## Publishing
 
