@@ -1,7 +1,7 @@
 ﻿<Project>
 	
 	<PropertyGroup>
-		<Version>4.1.1</Version>
+		<Version>4.1.2</Version>
 		<Company>Tellurian Interactive AB</Company>
 		<Product>Tellurian Module Meeting App</Product>
 		<Authors>Stefan Fjällemark</Authors>
@@ -11,6 +11,20 @@
 	<PropertyGroup>
 		<AppTargetFramework>net11.0</AppTargetFramework>
 		<PackageTargetFrameworks>net11.0</PackageTargetFrameworks>
+		<!-- The ASP.NET Core and Microsoft.Extensions packages that follow the target framework. -->
+		<FrameworkPackageVersion>11.0.0</FrameworkPackageVersion>
+	</PropertyGroup>
+
+	<!--
+		The Linux server zips are built for .NET 10 with -p:AppTargetFramework=net10.0,
+		because the .NET 11 server does not start up properly on a Raspberry Pi where 3.8.1 on .NET 10 works.
+	-->
+	<PropertyGroup Condition="'$(AppTargetFramework)' == 'net10.0'">
+		<PackageTargetFrameworks>net10.0</PackageTargetFrameworks>
+		<FrameworkPackageVersion>10.0.16</FrameworkPackageVersion>
+	</PropertyGroup>
+
+	<PropertyGroup>
 		<Nullable>enable</Nullable>
 		<LangVersion>latest</LangVersion>
 		<ImplicitUsings>enable</ImplicitUsings>

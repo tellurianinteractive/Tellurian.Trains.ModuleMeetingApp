@@ -23,9 +23,9 @@
 	</ItemGroup>
 	<ItemGroup>
 		<PackageReference Include="Makaretu.Dns.Multicast.New" Version="0.38.0" />
-		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
-		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.0" />
-		<PackageReference Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.0">
+		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="$(FrameworkPackageVersion)" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="$(FrameworkPackageVersion)" />
+		<PackageReference Include="Microsoft.Extensions.ApiDescription.Server" Version="$(FrameworkPackageVersion)">
 		  <PrivateAssets>all</PrivateAssets>
 		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>

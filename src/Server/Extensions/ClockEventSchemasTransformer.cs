@@ -9,8 +9,10 @@ namespace Tellurian.Trains.MeetingApp.Server.Extensions;
 // tells which event it is.
 internal sealed class ClockEventSchemasTransformer : IOpenApiDocumentTransformer
 {
+#if NET11_0_OR_GREATER
     private const string EventStreamMediaType = "text/event-stream";
     private const string EventsPath = "/api/clocks/{clock}/events";
+#endif
 
     private static readonly (Type Type, string EventName)[] Events =
     [
@@ -50,6 +52,7 @@ internal sealed class ClockEventSchemasTransformer : IOpenApiDocumentTransformer
 
     private static void ListEventNames(OpenApiDocument document)
     {
+#if NET11_0_OR_GREATER
         if (document.Paths.TryGetValue(EventsPath, out var path) &&
             path.Operations?.TryGetValue(HttpMethod.Get, out var operation) == true &&
             operation.Responses?.TryGetValue("200", out var response) == true &&
@@ -59,5 +62,9 @@ internal sealed class ClockEventSchemasTransformer : IOpenApiDocumentTransformer
         {
             eventSchema.Enum = [.. Events.Select(e => (JsonNode)JsonValue.Create(e.EventName))];
         }
+#else
+        // The OpenAPI library of .NET 10, used by the Linux servers, has no ItemSchema, so the event names are not listed.
+        _ = document;
+#endif
     }
 }
